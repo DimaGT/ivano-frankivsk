@@ -89,7 +89,8 @@ const band = (b: B, p: P2[], y0, y1, o, col, seed) => { const q = off(p, -o); st
 /** частоти кольорів — як на ~280 фото справжніх фасадів: кремові, білі, персикові, вохристі, рожеві… */ const AUS = [[228, 214, 182], [222, 206, 172], [232, 220, 192], [224, 208, 178], [226, 224, 216], [216, 214, 208], [230, 226, 216], [218, 170, 132], [212, 164, 124], [200, 182, 152], [206, 190, 160], [218, 186, 124], [212, 178, 112], [212, 168, 158], [206, 160, 150], [166, 162, 156], [178, 98, 82], [168, 142, 108], [196, 206, 172]];
 const SOV = [[138, 138, 140], [152, 146, 136], [128, 132, 140], [160, 152, 140]], MOD = [[86, 94, 108], [112, 112, 116], [190, 188, 184], [74, 78, 88]], HOU = [[196, 182, 156], [178, 168, 160], [186, 150, 118], [204, 200, 190], [150, 150, 146], [168, 128, 104]], IND = [[112, 110, 110], [128, 116, 104], [98, 104, 112]];
 const ROOFC = [[122, 58, 44], [104, 50, 42], [84, 66, 60], [70, 76, 84], [132, 70, 48]];
-const SPAC = [3.2, 2.7, 3.0, 2.2, 4.2, 3.3, 5];
+const SPAC = [3.2, 2.7, 3.0, 2.2, 4.2, 3.3, 5, 3.3];
+/** нові ЖК: тон стін за номером комплексу (tools/complexes.mjs); останній набір — для решти новобудов */ const ZK = [[], [214, 216, 214], [52, 62, 92], [220, 220, 216], [224, 222, 218], [92, 70, 62], [66, 62, 84], [226, 212, 184], [], [96, 100, 78], [190, 184, 178], [214, 184, 156], [224, 222, 218], [218, 220, 222]], NEWB = [[222, 218, 208], [206, 204, 200], [226, 210, 182], [198, 176, 150], [214, 220, 222], [186, 190, 196]];
 export const SIGN_COLORS = [[1, .55, .2], [1, .75, .45], [.3, .9, .5], [1, .3, .35], [.45, .7, 1], [1, .85, .6], [1, .45, .7], [.95, .9, .8]];
 
 export function buildChunk(D: any, ox: number, oz: number, names: string[], bridges: Bridge[] = []) {
@@ -101,18 +102,18 @@ export function buildChunk(D: any, ox: number, oz: number, names: string[], brid
   const rgr = new Map<number, number[][]>(); for (const [q, w, c] of D.r) if (c !== 4) { const r = pts(q); for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, S = [a[0], a[1], b[0], b[1], w / 2]; for (let t = 0; t <= L; t += 12) { const k = Math.floor((a[0] + (b[0] - a[0]) * t / L) / 25) * 1000 + Math.floor((a[1] + (b[1] - a[1]) * t / L) / 25), g = rgr.get(k); if (!g) rgr.set(k, [S]); else if (g.at(-1) !== S) g.push(S); } } }
   const front = (x: number, z: number, nx: number, nz: number) => { x += nx * 5; z += nz * 5; const X = Math.floor(x / 25), Z = Math.floor(z / 25); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const [ax, az, bx, bz, w] of rgr.get((X + i) * 1000 + Z + j) || []) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < w + 8) return true; } return false; };
 
-  for (const [pp, h, lv, st, kind, pr, roof, seed0, shop, col, fr, se, cw] of D.b) {
+  for (const [pp, h, lv, st0, kind, pr, roof, seed0, shop, col, fr, se, cw] of D.b) { const zk = st0 >= 70 ? st0 - 70 : 0, st = zk ? 7 : st0;
     const p = pts(pp), seed = seed0 / 255; let cx = 0, cz = 0; for (const q of p) { cx += q[0] / p.length; cz += q[1] / p.length; }
     const w = W[(cx > C / 2 ? 1 : 0) + (cz > C / 2 ? 2 : 0)], dt = det[Math.max(0, Math.min(3, cx / 125 | 0)) + 4 * Math.max(0, Math.min(3, cz / 125 | 0))];
     for (let i = 0; i < col.length; i += 4) segs.push(col[i] * S, col[i + 1] * S, col[i + 2] * S, col[i + 3] * S);
     if (kind === 40) { passport(w, p, [fr[0] * S, fr[1] * S, fr[2]], out, fr[3]); continue; }
     if (kind >= 10) { buildLandmark(kind, w, p, [fr[0] * S, fr[1] * S, fr[2]], out); continue; }
-    const pick = (a: number[][]) => a[Math.floor(seed * 7919) % a.length]; const c = cw || (kind === 1 ? [226, 218, 200] : kind === 2 ? [206, 196, 172] : pick(st === 1 ? AUS : st === 2 ? SOV : st === 3 ? MOD : st === 5 ? HOU : st === 6 ? IND : HOU));
-    const fh = kind === 1 ? h : (h - (st === 1 ? .8 : st === 2 || st === 3 ? .7 : .2)) / lv, top = roof ? h : h + (st === 6 ? .25 : .7), light = c.map(v => Math.min(255, v * .75 + 72));
+    const pick = (a: number[][]) => a[Math.floor(seed * 7919) % a.length]; const c = zk && !cw ? ZK[zk]?.length ? ZK[zk] : pick(NEWB) : cw || (kind === 1 ? [226, 218, 200] : kind === 2 ? [206, 196, 172] : pick(st === 1 ? AUS : st === 2 ? SOV : st === 3 ? MOD : st === 5 ? HOU : st === 6 ? IND : HOU));
+    const fh = kind === 1 ? h : (h - (st === 1 ? .8 : st === 2 || st === 3 || st === 7 ? .7 : .2)) / lv, top = roof ? h : h + (st === 6 ? .25 : .7), light = c.map(v => Math.min(255, v * .75 + 72));
     for (let j = p.length - 1, i = 0; i < p.length; j = i++) {
       const a = p[j], b = p[i], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < .05) continue; const ux = dx / L, uz = dz / L, nx = uz, nz = -ux;
       const n = L < 1.7 ? 0 : Math.max(1, Math.round(L / SPAC[st])), wallSeed = (seed * 13.7 + j * .37) % 1, isShop = se && se.includes(i) || pr && shop && L > 4.5 && (seed * 91 + j * .61) % 1 < .35 ? 1 : 0;
-      w.quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], [nx, 0, nz], [[0, 0], [L, 0], [L, top], [0, top]], [c[0], c[1], c[2], seed0], isShop ? 20 + st : 11 + st, wallSeed, [L, n, fh, lv]);
+      w.quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], [nx, 0, nz], [[0, 0], [L, 0], [L, top], [0, top]], [c[0], c[1], c[2], seed0], isShop ? 20 + st : 11 + st, wallSeed, [L, n, fh, lv + zk * 100]);
       const cell = n ? L / n : 0, at = (t, o) => [a[0] + ux * t + nx * o, a[1] + uz * t + nz * o];
       if (isShop) { // вітрина: світло на тротуар (вивіски — справжні, Signs.ts)
         const wm = (wallSeed * 7.3) % 1;
@@ -124,7 +125,7 @@ export function buildChunk(D: any, ox: number, oz: number, names: string[], brid
     // --- дах ---
     if (!roof) {
       cap(w, p, h, [225, 230, 245], FLAT, seed); const q = off(p, .25); if (Math.abs(area(q)) < Math.abs(area(p)) && kind !== 2) strip(w, p, q, top, top + .02, [225, 230, 245], FLAT, seed);
-      if (st === 2 || st === 3) for (let k = 0; k < Math.min(3, p.length); k++) { const q = p[k * 2 % p.length], x = cx + (q[0] - cx) * .45, z = cz + (q[1] - cz) * .45; dt.box(x, h, h + 2.1, z, 1, 0, 1.4, 1.1, [130, 128, 126], TRIM); }
+      if (st === 2 || st === 3 || st === 7) for (let k = 0; k < Math.min(3, p.length); k++) { const q = p[k * 2 % p.length], x = cx + (q[0] - cx) * .45, z = cz + (q[1] - cz) * .45; dt.box(x, h, h + 2.1, z, 1, 0, 1.4, 1.1, [130, 128, 126], TRIM); }
     } else {
       hipRoof(w, p, h, st === 1 ? .78 : st === 5 ? .7 : kind === 1 ? .8 : .35, st === 6 ? 2.5 : 6.5, pick(ROOFC), seed);
       if ((st === 1 || st === 5) && Math.abs(area(p)) > 70) for (let k = 0; k < 2; k++) { const v = p[(k * 3 + Math.floor(seed * 9)) % p.length], x = cx + (v[0] - cx) * .55, z = cz + (v[1] - cz) * .55; dt.box(x, h, h + 3.4, z, 1, 0, .35, .35, [120, 74, 60], TRIM); dt.box(x, h + 3.4, h + 3.55, z, 1, 0, .42, .42, [235, 238, 248], FLAT); }

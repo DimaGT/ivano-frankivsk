@@ -2,40 +2,75 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>IF DRIFT</title>
+<title>IF DRIFT — дрифт зимовим Івано-Франківськом</title>
+<meta name="description" content="Дрифтуй справжніми вулицями зимового Івано-Франківська просто в браузері. Знайди свій будинок, збери медалі, поклич друга.">
+<meta name="theme-color" content="#0b1020">
+<meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="IF DRIFT">
+<meta property="og:title" content="IF DRIFT — дрифт зимовим Івано-Франківськом">
+<meta property="og:description" content="Справжні вулиці, сніг і M3. Знайди свій будинок і проїдь повз нього боком.">
+<meta property="og:image" content="%SITE%og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="%SITE%og.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1020'/><path d='M6 24C12 23 21 19 25 8' stroke='%23ffb06a' stroke-width='3.4' fill='none' stroke-linecap='round'/><path d='M12 26c6-2 12-6 15-13' stroke='%235ab0ff' stroke-width='3.4' fill='none' stroke-linecap='round'/></svg>">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="IF DRIFT"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="/src/ui/style.css">
 </head>
 <body class="menu">
 <canvas id="view"></canvas>
 <div id="hud">
   <div id="place"><span id="street"></span><small id="rec"></small></div>
-  <div id="total">Рахунок <b>0</b></div>
-  <div id="drift"><span id="mul">×1</span><span id="pts">0</span></div>
-  <div id="quest"></div>
-  <div id="feed" aria-live="polite"></div>
+  <div id="total"><span>Рахунок <b>0</b></span><div id="money">0 <i>₴</i></div></div>
+  <div id="top">
+    <div id="nav"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 54 32 42 8 54z"/></svg><div><b id="navD"></b><span id="navT"></span></div></div>
+    <div id="race"><div class="rh"><b id="raceV">0</b><span id="raceN"></span><b id="raceT">0:00</b></div><div id="bar"><i></i><b></b><b></b><b></b></div></div>
+    <div id="quest"></div>
+    <div id="drift"><span id="mul">×1</span><span id="pts">0</span></div>
+    <div id="feed" aria-live="polite"></div>
+  </div>
   <canvas id="mini" title="Карта (M)"></canvas>
   <div id="dash"><div id="ang"><i></i></div><div><div id="speed"><b>0</b><span>км/год</span></div><div id="rpm"><i></i></div></div><div id="gear">N</div></div>
+  <div id="say" aria-live="polite"></div>
+  <div id="radio"></div>
   <button id="menuBtn" aria-label="Меню">Меню</button>
+  <div id="card"></div>
 </div>
-<div id="bigmap"><canvas></canvas><p>Клацни на карту, щоб перенестись. <b>★</b> — детально відтворені місця, <i>●</i> — магазини з вивісками, сині кільця — дрифт-зони, червоні квадратики — подарунки. Коліщатко змінює масштаб, M закриває.</p><button id="mapClose">Закрити</button></div>
+<div id="bigmap"><canvas></canvas><div id="mapFind"></div><div id="mapPick"></div><div id="mapZoom"><button id="mapIn" aria-label="Наблизити">+</button><button id="mapOut" aria-label="Віддалити">−</button></div><p id="mapHint"></p><button id="mapClose">Закрити</button></div>
 <div id="splash">
   <div class="card">
     <h1>IF&nbsp;DRIFT</h1>
     <p class="sub">Івано-Франківськ, зима</p>
-    <button id="go" disabled>Завантаження міста…</button>
-    <div class="row"><label>Старт</label><div id="spots" class="seg"></div></div>
-    <div class="row"><label>Дрифт</label><div><div id="hand" class="seg"></div><small id="handHint"></small></div></div>
-    <div class="row"><label>Колір M3</label><div id="paints"></div></div>
-    <div class="row"><label>Салон</label><div id="trim" class="seg"></div></div>
-    <div class="row"><label>Час</label><div id="tod" class="seg"></div></div>
-    <div class="row"><label>Трафік</label><div id="traf" class="seg"></div></div>
-    <div class="row"><label>Графіка</label><div id="gfx" class="seg"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
-    <p id="progress"></p>
-    <dl id="keys"><dt>W S A D</dt><dd>газ, гальмо, кермо</dd><dt>Пробіл</dt><dd>ручне гальмо</dd><dt>Shift</dt><dd>удар зчепленням</dd><dt>H</dt><dd>керованість</dd><dt>R</dt><dd>скинути авто</dd><dt>C</dt><dd>камера</dd><dt>V</dt><dd>вид із салону</dd><dt>M</dt><dd>карта міста</dd><dt>N</dt><dd>звук</dd><dt>T</dt><dd>час доби</dd></dl>
+    <button id="go" disabled><i></i><span>Завантаження міста…</span></button>
+    <nav id="tabs" role="tablist"><button data-t="drive" class="on">Їхати</button><button data-t="city">Місто</button><button data-t="car">Авто</button><button data-t="set">Налаштування</button></nav>
+    <section data-p="drive">
+      <div id="find"></div>
+      <div class="row"><label>Старт</label><div id="spots" class="seg"></div></div>
+      <div class="row"><label>Заїзди</label><div id="races" class="seg"></div></div>
+      <div class="row"><label>Дрифт</label><div><div id="hand" class="seg"></div><small id="handHint"></small></div></div>
+      <div class="row"><label>Компанія</label><div id="party" class="seg"></div></div>
+      <p id="progress"></p>
+    </section>
+    <section data-p="city" hidden><div id="areas"></div></section>
+    <section data-p="car" hidden>
+      <p class="purse">На рахунку <b id="purse">0 ₴</b></p>
+      <div class="row"><label>Колір</label><div id="paints"></div></div>
+      <div class="row"><label>Салон</label><div id="trim" class="seg"></div></div>
+      <div id="shop"></div>
+    </section>
+    <section data-p="set" hidden>
+      <div class="row"><label>Час</label><div id="tod" class="seg"></div></div>
+      <div class="row"><label>Пора року</label><div id="season" class="seg"></div></div>
+      <div class="row"><label>Погода</label><div id="sky" class="seg"></div></div>
+      <div class="row"><label>Трафік</label><div id="traf" class="seg"></div></div>
+      <div class="row"><label>Поліція</label><div id="police" class="seg"></div></div>
+      <div class="row"><label>Магнітола</label><div id="radioSet"></div></div>
+      <div class="row"><label>Графіка</label><div id="gfx" class="seg"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
+      <div id="opts"></div>
+      <div class="code"><button id="install" class="act" hidden>Встановити на телефон</button><small id="offline"></small></div>
+      <dl id="keys"></dl>
+    </section>
   </div>
 </div>
-<footer>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, рельєф: <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM" target="_blank" rel="noopener">Copernicus DEM</a>, модель M3: <a href="https://sketchfab.com/3d-models/2015-bmw-m3-f80-547ab5f3b534473fbef71404bae708c5" target="_blank" rel="noopener">Ddiaz Design</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></footer>
+<footer id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, рельєф: <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM" target="_blank" rel="noopener">Copernicus DEM</a>, модель M3: <a href="https://sketchfab.com/3d-models/2015-bmw-m3-f80-547ab5f3b534473fbef71404bae708c5" target="_blank" rel="noopener">Ddiaz Design</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. <button id="who">Автори звуків</button></footer>
+<dialog id="authors"></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

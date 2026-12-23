@@ -18,13 +18,14 @@ export class Car {
   }
   /** висота полотна моста під авто над землею (0 — на землі) та її нахил уздовж/упоперек авто */ y = 0; private py = 0; private tx = 0; private tz = 0; private fresh = true;
   place(x: number, z: number, h: number) { this.fresh = true; this.phys.reset(x, z, h); this.heat = 0; this.prev = { x, z, h }; }
+  /** де торкаються землі колеса */ wheels() { const p = this.phys, s = Math.sin(p.heading), c = Math.cos(p.heading); [[1, ZF], [-1, ZF], [1, ZR], [-1, ZR]].forEach(([sd, z], i) => this.wheelPos[i].set(p.x + s * z + c * sd * TRACK, 0, p.z + c * z - s * sd * TRACK)); }
   step(inp: Input, city: ChunkManager) {
     this.hb = inp.handbrake; const p = this.phys; this.prev = { x: p.x, z: p.z, h: p.heading }; const s = Math.sin(p.heading), c = Math.cos(p.heading);
     // міст: заїхати можна з торця, де полотно врівень із землею; під'їхати збоку чи знизу — ні
     const dk = city.deck(p.x, p.z); city.onDeck = !!dk && (this.fresh || city.onDeck || dk.y < .55); this.fresh = false; this.py = this.y; let gx = 0, gz = 0; const g = slope(p.x, p.z);
     if (city.onDeck && dk) { const e = 3, k = (deckAbs(dk.b, dk.s + e) - deckAbs(dk.b, dk.s - e)) / (2 * e); this.y += (dk.y + .012 - this.y) * (Math.abs(dk.y - this.y) > 2 ? 1 : .35); gx = dk.ux * k - g.x; gz = dk.uz * k - g.z; g.x += gx; g.z += gz; } else this.y *= .7;
     this.tx += (gx - this.tx) * .25; this.tz += (gz - this.tz) * .25;
-    [[1, ZF], [-1, ZF], [1, ZR], [-1, ZR]].forEach(([sd, z], i) => { const w = this.wheelPos[i].set(p.x + s * z + c * sd * TRACK, 0, p.z + c * z - s * sd * TRACK); this.surfs[i] = city.surface(w.x, w.z); });
+    this.wheels(); void s; void c; this.wheelPos.forEach((w, i) => { this.surfs[i] = city.surface(w.x, w.z); });
     const ax = (a: Surface, b: Surface): Surface => ({ mu: (a.mu + b.mu) / 2, drag: (a.drag + b.drag) / 2, kind: a.kind || b.kind });
     p.step(inp, ax(this.surfs[0], this.surfs[1]), ax(this.surfs[2], this.surfs[3]), city.obstacles(p.x, p.z));
     if (!p.burnout && (p.speed > .5 || inp.throttle > .1)) { p.vx -= 9.81 * g.x / 60; p.vz -= 9.81 * g.z / 60; } // тяжіння вздовж схилу; на місці авто тримає гальмо

@@ -11,7 +11,9 @@ export const U = {
   uReflM: { value: new THREE.Matrix4() },
   uReflOn: { value: 1 },
   uDetail: { value: 1 }, /** 1 — темно, горять вікна й вивіски; 0 — день */ uNight: { value: 1 }, /** висота полотна моста під авто: ліхтарі на мосту світять на нього */ uDeck: { value: 0 },
-  uSigns: { value: null as THREE.Texture | null },
+  /** удар басу 0–1: неон, гірлянда, люди блимають і гойдаються в такт */ uBeat: { value: 0 },
+  /** сніг на землі й дахах 0–1, сніг на дорозі 0–2, волога дороги */ uSn: { value: 1 }, uRs: { value: 1 }, uWt: { value: 1 }, /** новорічна хвиля світла: x, z, радіус, сила */ uNY: { value: new THREE.Vector4(0, 0, 0, 0) }, /** затемнення: x, z, радіус, частка темного кільця */ uPO: { value: new THREE.Vector4(0, 0, 0, 0) }, /** відлік на головній ялинці 0–1, 0 — звичайні вогні */ uCnt: { value: 0 },
+  uSigns: { value: null as THREE.Texture | null }, /** межі міста: за ними все ховає завірюха */ uEdge: { value: new THREE.Vector4(-1e5, -1e5, 1e5, 1e5) },
   uTer: { value: null as THREE.Texture | null }, uTerO: { value: new THREE.Vector4(0, 0, .04, 2) }, /** 0 — пласко (відбиття), 1 — з рельєфом */ uTerK: { value: 0 }, /** висота землі під авто: усе рахується від неї */ uTerB: { value: 0 },
 };
 
@@ -58,7 +60,7 @@ vec3 fogCol(vec3 d){ return mix(skyBase(normalize(vec3(d.x,.03,d.z))),skyBase(d)
 
 const FRAG_PARS = /* glsl */`
 varying vec3 vWP,vRel; varying float vTh;
-uniform float uTime,uFogD,uDeck,uNight,uLg,uDr,uFl; uniform sampler2D uLamp; uniform vec2 uLampC;
+uniform float uTime,uFogD,uDeck,uNight,uLg,uDr,uFl,uSn,uRs,uWt; uniform vec4 uEdge,uNY,uPO; uniform sampler2D uLamp; uniform vec2 uLampC;
 ${NOISE}${SKY}
 vec4 lampAt(vec3 p,vec3 n){
   vec2 uv=(p.xz+n.xz*1.1-uLampC)/${LAMP_SPAN.toFixed(1)}+.5;
@@ -73,14 +75,14 @@ vec3 lampIrr(vec3 p,vec3 n){
 }
 `;
 const COMMON = new Map<number, string>();
-export interface PatchOpts { /** uFl у вставках */ fill?: number; key: string; vpars?: string; vert?: string; fpars?: string; color?: string; normal?: string; rough?: string; emissive?: string; end?: string; uniforms?: Record<string, THREE.IUniform>; lampGain?: number; direct?: number }
+export interface PatchOpts { /** uFl у вставках */ fill?: number; key: string; vpars?: string; vert?: string; fpars?: string; color?: string; normal?: string; rough?: string; emissive?: string; end?: string; uniforms?: Record<string, THREE.IUniform>; lampGain?: number; direct?: number; /** живиться від міської мережі: гасне під час затемнення */ mains?: boolean }
 
 /** Додає матеріалу туман-небо, світло ліхтарів і довільні вставки. */
 export function patch<T extends THREE.Material>(m: T, o: PatchOpts): T {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, SKY_U, o.uniforms || {}, { uLg: { value: o.lampGain ?? 1 }, uDr: { value: o.direct ?? 1 }, uFl: { value: o.fill ?? 0 } });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP,vRel; varying float vTh; uniform float uTime;\n${TERR}${o.vpars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP,vRel; varying float vTh; uniform float uTime,uSn;\n${TERR}${o.vpars || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vert || ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${LIFT}`).replace('#include <fog_vertex>', '');
     s.fragmentShader = s.fragmentShader
@@ -88,13 +90,13 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts): T {
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 V3=normalize(vRel); float VD=length(vRel);\n${o.color || ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough || ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.normal || ''}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${o.emissive || ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${o.emissive || ''}${o.mains ? '\nif(uPO.w>0.){ float pd=length(vWP.xz-uPO.xy); totalEmissiveRadiance*=1.-.985*step(pd,uPO.z)*step(uPO.z*(1.-uPO.w),pd)*(uPO.w>.995?1.:.7+.3*step(.4,fract(uTime*7.))); }' : ''}`)
       .replace('#include <lights_fragment_begin>', FLAT_LIGHTS)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nvec3 WN=inverseTransformDirection(normal,viewMatrix);\nreflectedLight.indirectDiffuse+=lampIrr(vWP,WN)*diffuseColor.rgb*uLg;reflectedLight.directDiffuse*=uDr;reflectedLight.directSpecular*=uDr;`)
-      .replace('#include <opaque_fragment>', `${o.end || ''}\noutgoingLight=min(outgoingLight,vec3(9.));\n#include <opaque_fragment>`)
-      .replace('#include <fog_fragment>', `{ float ff=1.-exp(-uFogD*uFogD*VD*VD); gl_FragColor.rgb=mix(gl_FragColor.rgb,fogCol(V3),ff); }`);
+      .replace('#include <opaque_fragment>', `${o.end || ''}\nif(uNY.w>0.){ float nd=length(vWP.xz-uNY.xy)-uNY.z, nr=exp(-nd*nd*.0009), ni=smoothstep(0.,-40.,nd); outgoingLight+=(totalEmissiveRadiance*(1.1*ni*(.75+.25*sin(uTime*2.6+(vWP.x+vWP.z)*.05))+2.2*nr)+diffuseColor.rgb*vec3(1.5,1.02,.55)*nr*1.4)*uNY.w; }\noutgoingLight=min(outgoingLight,vec3(9.));\n#include <opaque_fragment>`)
+      .replace('#include <fog_fragment>', `{ float ff=1.-exp(-uFogD*uFogD*VD*VD); vec2 eo=max(max(uEdge.xy-vWP.xz,vWP.xz-uEdge.zw),0.); ff=max(ff,1.-exp(-max(eo.x,eo.y)*.035)); gl_FragColor.rgb=mix(gl_FragColor.rgb,fogCol(V3),ff); }`);
   };
-  const code = [o.vpars, o.vert, o.fpars, o.color, o.normal, o.rough, o.emissive, o.end].join('|'); let h = 5381; for (let i = 0; i < code.length; i++) h = (h * 33 ^ code.charCodeAt(i)) >>> 0; const key = (COMMON.has(h) ? COMMON.get(h)! : (COMMON.set(h, o.key), o.key)) + h.toString(36); // однаковий код — один шейдер
+  const code = [o.vpars, o.vert, o.fpars, o.color, o.normal, o.rough, o.emissive, o.end, o.mains ? 'm' : ''].join('|'); let h = 5381; for (let i = 0; i < code.length; i++) h = (h * 33 ^ code.charCodeAt(i)) >>> 0; const key = (COMMON.has(h) ? COMMON.get(h)! : (COMMON.set(h, o.key), o.key)) + h.toString(36); // однаковий код — один шейдер
   m.customProgramCacheKey = () => key;
   return m;
 }

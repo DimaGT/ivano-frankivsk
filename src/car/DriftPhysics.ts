@@ -52,7 +52,7 @@ export class DriftPhysics {
   impact = 0; impactX = 0; impactZ = 0; justShifted = 0;
   /** газ + гальмо на місці: перед тримають гальма, зад буксує */
   burnout = false;
-  /** індекс у ASSIST */ assist = 2;
+  /** індекс у ASSIST */ assist = 2; /** ручна коробка (на «Автопілоті» завжди автомат); want — прохання перемкнути: +1 чи −1 */ manual = false; want = 0;
   /** підресорена маса: бічне й поздовжнє прискорення, як їх «відчуває» кузов (із запізненням пружин), м/с² */
   roll = 0; pitch = 0; private rollV = 0; private pitchV = 0;
   /** 0–1: зчеплення витиснуте; kick — поштовх після відпускання */ clutch = 0; kick = 0;
@@ -92,6 +92,7 @@ export class DriftPhysics {
     const rpmAt = (g: number) => ref / params.R * GEARS[g - 1] * FINAL * 9.549;
     if (this.reverse) { this.gear = 1; return; }
     if (this.burnout) { if (this.gear > 2) this.gear = 2; else if (this.gear === 1 && this.rpm > 6800 && this.shiftT <= 0) { this.gear = 2; this.shiftT = 0.22; this.justShifted = 1; } return; }
+    if (this.manual && this.assist) { const g = clamp(this.gear + this.want, 1, 7); if (this.want && this.shiftT <= 0 && g !== this.gear) { if (rpmAt(g) < REDLINE + 300) { this.justShifted = this.want; this.gear = g; this.shiftT = this.justShifted > 0 ? 0.16 : 0.14; } this.want = 0; } else if (g === this.gear) this.want = 0; return; }
     if (this.clutch) return;
     // у заносі передачу тримаємо: перемикання посеред дуги збивало б тягу
     if (this.assist && this.speed > 7 && (this.drift > 0.3 || this.handbrake) && this.shiftT <= 0) { if (this.gear < 7 && this.rpm > 7150 && rpmAt(this.gear) > 6500) { this.gear++; this.shiftT = 0.16; this.justShifted = 1; } else if (this.gear > 2 && rpmAt(this.gear - 1) < 4300) { this.gear--; this.shiftT = 0.16; this.justShifted = -1; } return; }

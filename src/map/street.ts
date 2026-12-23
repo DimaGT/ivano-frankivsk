@@ -1,6 +1,7 @@
 // Справжні об'єкти міста з OSM: заправки, зупинки, пам'ятники, вежі, труби. Види 10+ у «ex» чанка (tools/objects.mjs).
 import { B, SIGN, METAL, RAIL } from './build';
 import { Lm, type Out } from './landmarks';
+import { statue, sculpture } from './statue';
 type C3 = number[];
 export const FAR = new Set([10, 20, 21, 26, 28, 30]); // видно здалеку — у великих блоках
 const BRONZE: C3 = [92, 74, 52], STONE: C3 = [150, 146, 142], GRAN: C3 = [84, 80, 80], WHITE: C3 = [232, 232, 228], NEUT = [1, .88, .68], WARM = [1, .74, .42];
@@ -104,6 +105,7 @@ export function street(w: B, o: Out, x: number, z: number, a: number, k: number,
   const L = new Lm(w, o, x, z, a), P = (u: number, v: number, y: number) => { const p = L.P(u, v); return [p[0], y, p[1]]; };
   switch (k) {
     case 10: return fuel(L, q); case 9: return totem(L, q); case 11: return busStop(L, q);
+    case 45: return statue(L, q); case 46: return sculpture(L, q);
     case 12: pedestal(L, .55 + q * .12, .8 + q * .55, GRAN); return figure(L, 0, 0, .96 + q * .55, 1.5 + q * .45, BRONZE);
     case 13: pedestal(L, .42, 1.75, STONE); L.lathe(0, 0, [[.3, 1.91], [.34, 2.05], [.2, 2.2], [.11, 2.24], [.11, 2.3]], 10, BRONZE, NEUT, .5, METAL); L.lathe(0, 0, [[.05, 2.26], [.17, 2.36], [.19, 2.5], [.11, 2.66], [.02, 2.7]], 10, BRONZE, NEUT, .5, METAL); return;
     case 14: { const h = q || 4; pedestal(L, .8, .7, GRAN); L.lathe(0, 0, [[.78, .86], [.5, h * .86], [.02, h]], 4, STONE, NEUT, .8, 0, Math.PI / 4); return; }

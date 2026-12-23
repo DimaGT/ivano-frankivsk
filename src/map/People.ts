@@ -6,7 +6,7 @@ import type { ChunkManager } from './ChunkManager';
 import type { DriftPhysics } from '../car/DriftPhysics';
 
 interface Way { p: number[]; L: number[]; a: number; b: number; off: number; ped: boolean }
-interface Man { w: Way; d: number; side: number; o: number; s: number; x: number; z: number; h: number; v: number; vs: number; ph: number; amp: number; up: number; idle: number; run: number; fx: number; fz: number; seed: number; sc: number; tick: number; dead: boolean }
+export interface Man { w: Way; d: number; side: number; o: number; s: number; x: number; z: number; h: number; v: number; vs: number; ph: number; amp: number; up: number; idle: number; run: number; fx: number; fz: number; seed: number; sc: number; tick: number; dead: boolean; /** іде за вказівкою: куди, куди дивитись, наскільки піднята рука, танцює */ own?: { x: number; z: number; h: number; v: number; up: number; dance: number }; /** колір пальта */ coat?: number }
 const N = 80, COAT = [0x23262c, 0x3a2c26, 0x5b1f24, 0x1f2f4a, 0x6e6a62, 0x2e4034, 0x8a7a62, 0x7c2f3e, 0x33353b, 0xb9b2a6, 0x46586e, 0x93502a];
 /** aL: частина тіла (0 тулуб, 1/2 ноги, 3/4 руки), колір: 0 пальто, 1 штани, 2 шкіра, 3 шапка, 4 взуття, 5 телефон */
 function body() {
@@ -52,7 +52,10 @@ export class People {
     const pd = g.filter(i => this.ways[i].ped), l = pd.length && Math.random() < .75 ? pd : g, w = this.ways[l[Math.random() * l.length | 0]], T = w.L.at(-1)!, seed = Math.random(), m: Man = { w, d: Math.random() < .5 ? 1 : -1, side: Math.random() < .5 ? 1 : -1, o: w.ped ? .4 + Math.random() * 2.1 : (Math.random() - .5) * 1.3, s: Math.random() * T, x: 0, z: 0, h: 0, v: 0, vs: 1.05 + Math.random() * .55, ph: Math.random() * 6, amp: 0, up: 0, idle: Math.random() < (w.ped ? .22 : .08) ? 1e3 : 0, run: 0, fx: 0, fz: 0, seed, sc: seed < .1 ? .72 : .92 + Math.random() * .13, tick: Math.random(), dead: false };
     [m.x, m.z] = this.spot(m, m.s); const D = Math.hypot(m.x - px, m.z - pz); if (D < 7 || D > 98) return; if (!first && D < 75) { this.v.set(m.x, cam.position.y, m.z).project(cam); if (Math.abs(this.v.x) < 1.1 && this.v.z < 1) return; } if (!this.free(m.x, m.z)) return; const [, , dx, dz] = this.at(w, m.s); m.h = m.idle ? Math.random() * 6.28 : Math.atan2(dx * m.d, dz * m.d); this.men.push(m);
   }
-  reset() { this.men.length = 0; this.t = -1; }
+  reset() { this.men = this.men.filter(m => m.own); this.t = -1; }
+  /** людина з власною роллю: з'являється в точці й слухається own */
+  actor(x: number, z: number, h: number, seed: number, coat?: number): Man & { own: NonNullable<Man['own']> } { const m = { w: this.ways[0], d: 1, side: 1, o: 0, s: 0, x, z, h, v: 0, vs: 1.25, ph: seed * 6, amp: 0, up: 0, idle: 0, run: 0, fx: 0, fz: 0, seed, sc: .95 + (seed * 7 % 1) * .1, tick: 0, dead: false, coat, own: { x, z, h, v: 1.25, up: 0, dance: 0 } }; this.men.push(m); return m; }
+  drop(m: Man) { m.dead = true; m.own = undefined; const i = this.men.indexOf(m); if (i >= 0) this.men.splice(i, 1); }
   /** за рогом — та сама сторона: беремо найправіше (чи найлівіше) продовження, дорогу ніхто не перебігає */
   private turn(m: Man) {
     const w = m.w, n = m.d > 0 ? w.b : w.a, T = w.L.at(-1)!; if (n >= 0 && Math.random() < .85) { const e = this.at(w, m.d > 0 ? T : 0), h = Math.atan2(e[2] * m.d, e[3] * m.d); let b = 1e9, o: Way | null = null, od = 1; for (const i of this.node[n]) { const W = this.ways[i]; if (W === w) continue; for (const d of [1, -1]) if ((d > 0 ? W.a : W.b) === n) { const q = this.at(W, d > 0 ? 0 : W.L.at(-1)!), a = Math.atan2(q[2] * d, q[3] * d) - h, r = Math.atan2(Math.sin(a), Math.cos(a)) * m.side; if (r < b) { b = r; o = W; od = d; } } } if (o) { m.w = o; m.d = od; m.s = od > 0 ? Math.min(3, o.L.at(-1)! / 2) : Math.max(o.L.at(-1)! - 3, o.L.at(-1)! / 2); return; } }
@@ -61,25 +64,26 @@ export class People {
   }
   private near(x: number, z: number) { return this.grid.get(Math.floor(x / 50) + '_' + Math.floor(z / 50)) || []; }
   update(dt: number, p: DriftPhysics, cam: THREE.Camera, deck: number) {
-    if (!this.ways.length) return; const first = this.t < 0; this.t = Math.max(0, this.t) + dt; if (first) { for (let i = 0; i < this.max * 8 && this.men.length < this.max; i++) this.spawn(p.x, p.z, cam, true); } else if (this.men.length < this.max && this.t > .1) { this.t = 0; for (let i = 0; i < 3 && this.men.length < this.max; i++) this.spawn(p.x, p.z, cam, false); } if (this.men.length > this.max) this.men.length = this.max;
+    if (!this.ways.length) return; const first = this.t < 0; this.t = Math.max(0, this.t) + dt; if (first) { for (let i = 0; i < this.max * 8 && this.men.length < this.max; i++) this.spawn(p.x, p.z, cam, true); } else if (this.men.length < this.max && this.t > .1) { this.t = 0; for (let i = 0; i < 3 && this.men.length < this.max; i++) this.spawn(p.x, p.z, cam, false); } if (this.men.length > this.max) { let k = this.men.length - this.max; for (let i = this.men.length - 1; i >= 0 && k > 0; i--) if (!this.men[i].own) { this.men.splice(i, 1); k--; } }
     const V = p.speed, show = p.drifting && Math.abs(p.slip) > .2 && V > 6, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), o3 = new THREE.Vector3(), s3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), ps = Math.sin(p.heading), pc = Math.cos(p.heading); let n = 0, crowd = 0;
     for (const m of this.men) {
-      const dx = m.x - p.x, dz = m.z - p.z, D = Math.hypot(dx, dz) || 1; if (D > 115) { m.dead = true; continue; }
+      const dx = m.x - p.x, dz = m.z - p.z, D = Math.hypot(dx, dz) || 1; if (D > 115) { if (!m.own) m.dead = true; continue; }
       // небезпека: де авто буде за мить — і вбік від його шляху
       const vx = p.vx / (V || 1), vz = p.vz / (V || 1), al = dx * vx + dz * vz, la = dx * -vz + dz * vx; if (deck < 1 && (D < 3.4 && V > .6 || V > 2.5 && al > -1 && al < 3 + V * 1.05 && Math.abs(la) < 2.4 + V * .03)) { const s = la < 0 ? -1 : 1; m.run = .55; m.fx = D < 3.4 ? dx / D : -vz * s; m.fz = D < 3.4 ? dz / D : vx * s; }
       let tv = 0, th = m.h; m.run -= dt; const watch = show && D < 32 && m.run < 0;
       if (m.run > 0) { tv = 4.8; if (!this.free(m.x + m.fx * .5, m.z + m.fz * .5)) { const a = al > 0 ? 1 : -1; m.fx = vx * a; m.fz = vz * a; } th = Math.atan2(m.fx, m.fz); m.x += m.fx * m.v * dt; m.z += m.fz * m.v * dt; }
+      else if (m.own) { const O = m.own, ex = O.x - m.x, ez = O.z - m.z, E = Math.hypot(ex, ez); if (E > .22) { tv = Math.min(O.v, E * 2 + .3); th = Math.atan2(ex, ez); const nx = m.x + ex / E * Math.min(E, m.v * dt), nz = m.z + ez / E * Math.min(E, m.v * dt), bx = nx - p.x, bz = nz - p.z, lx = bx * pc - bz * ps, lz = bx * ps + bz * pc; if (Math.abs(lx) < 1.5 && Math.abs(lz) < 2.9) { /* обходимо авто гравця */ const sd = lx < 0 ? -1 : 1; m.x += (pc * sd * .9 + ps * .6 * Math.sign(lz || 1)) * dt * 1.4; m.z += (-ps * sd * .9 + pc * .6 * Math.sign(lz || 1)) * dt * 1.4; } else { m.x = nx; m.z = nz; } } else th = O.h; if (watch) crowd++; }
       else if (watch || m.up > .3) { th = Math.atan2(-dx, -dz); if (watch) crowd++; }
       else if (m.idle > 0) { m.idle -= dt; }
       else {
         const T = m.w.L.at(-1)!, [tx, tz] = this.spot(m, m.s), ex = tx - m.x, ez = tz - m.z, E = Math.hypot(ex, ez); tv = m.vs; if (E < 1.6) { m.s += m.d * m.vs * dt * 1.15; if (m.s <= 0 || m.s >= T) this.turn(m); } if (E > .05) { th = Math.atan2(ex, ez); m.x += ex / E * Math.min(E, m.v * dt); m.z += ez / E * Math.min(E, m.v * dt); }
         m.tick -= dt; if (m.tick < 0) { m.tick = .5; const [fx, fz] = this.spot(m, Math.max(0, Math.min(T, m.s + m.d * 1.4))); if (!this.free(fx, fz)) { m.o = m.w.ped ? .3 + Math.random() * 2.2 : (Math.random() - .6) * 1.8; if (Math.random() < .25) { m.d = -m.d; m.side = -m.side; } } if (Math.random() < .006) m.idle = 3 + Math.random() * 6; }
       }
-      m.v += (tv - m.v) * Math.min(1, dt * (m.run > 0 ? 14 : 5)); const a = th - m.h; m.h += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * (m.run > 0 ? 12 : 5)); m.up += ((watch ? 1 : 0) - m.up) * Math.min(1, dt * (watch ? 5 : 1.1));
+      m.v += (tv - m.v) * Math.min(1, dt * (m.run > 0 ? 14 : 5)); const a = th - m.h; m.h += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * (m.run > 0 ? 12 : 5)); m.up += ((watch && !(m.own && m.own.up < 0) ? 1 : m.own ? Math.max(0, m.own.up) : 0) - m.up) * Math.min(1, dt * (watch ? 5 : 1.1));
       // остання межа: людина ніколи не опиняється під авто
       if (deck < 1) { const lx = (m.x - p.x) * pc - (m.z - p.z) * ps, lz = (m.x - p.x) * ps + (m.z - p.z) * pc; if (Math.abs(lx) < 1.35 && Math.abs(lz) < 2.75) { const nx = lx < 0 ? -1.35 : 1.35; m.x += pc * (nx - lx); m.z -= ps * (nx - lx); m.run = .7; m.fx = pc * Math.sign(nx); m.fz = -ps * Math.sign(nx); m.v = 4.5; } }
-      m.ph += m.v * dt * (m.run > 0 ? 3.1 : 4.4) / m.sc; m.amp += (Math.min(1.02, m.v * .62) - m.amp) * Math.min(1, dt * 9); if (n >= N) continue;
-      m4.compose(o3.set(m.x, .1, m.z), q4.setFromAxisAngle(up, m.h), s3.setScalar(m.sc)); this.im.setMatrixAt(n, m4); this.im.setColorAt(n, col.set(COAT[Math.floor(m.seed * 997) % COAT.length])); this.st.setXYZW(n, m.ph, m.amp, m.up, m.seed); n++;
+      m.ph += m.v * dt * (m.run > 0 ? 3.1 : 4.4) / m.sc; const dn = m.own && m.own.dance && m.v < .3 ? m.own.dance : 0; if (dn) m.ph += dt * 6.7; m.amp += (Math.max(dn * .24, Math.min(1.02, m.v * .62)) - m.amp) * Math.min(1, dt * 9); if (n >= N) continue;
+      m4.compose(o3.set(m.x, .1, m.z), q4.setFromAxisAngle(up, m.h), s3.setScalar(m.sc)); this.im.setMatrixAt(n, m4); this.im.setColorAt(n, col.set(m.coat ?? COAT[Math.floor(m.seed * 997) % COAT.length])); this.st.setXYZW(n, m.ph, m.amp, m.up, m.seed); n++;
     }
     this.men = this.men.filter(m => !m.dead); this.crowd = crowd; this.im.count = n; this.im.visible = n > 0; if (n) { this.im.instanceMatrix.needsUpdate = true; this.im.instanceColor!.needsUpdate = true; this.st.needsUpdate = true; }
   }

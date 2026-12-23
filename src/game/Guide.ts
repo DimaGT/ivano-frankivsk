@@ -4,7 +4,7 @@ import { terrain, U } from '../scene/shared';
 import { makePath, pathAt, project, wrap, type Nav, type Path } from './Nav';
 import type { DriftPhysics } from '../car/DriftPhysics';
 
-export interface Goal { x: number; z: number; name: string; /** готова траса, яку не можна міняти */ path?: Path; /** що сталося, коли доїхали: 'keep' — провідник лишається */ keep?: boolean }
+export interface Goal { x: number; z: number; name: string; /** готова траса, яку не можна міняти */ path?: Path; /** що сталося, коли доїхали: 'keep' — провідник лишається */ keep?: boolean; /** без світлового стовпа над ціллю */ quiet?: boolean }
 const N = 14, STEP = 9;
 export const metres = (d: number) => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' км' : Math.max(10, Math.round(d / 10) * 10) + ' м';
 
@@ -24,11 +24,11 @@ export class Guide {
   private plan(p: DriftPhysics) {
     const g = this.goal!; this.path = this.nav?.route(p.x, p.z, g.x, g.z, p.speed > 2 ? Math.atan2(p.vx, p.vz) : p.heading) || makePath([p.x, p.z, g.x, g.z]); this.s = 0; this.wait = 1.2;
   }
-  update(dt: number, p: DriftPhysics) {
+  update(dt: number, p: DriftPhysics, view = p.heading) {
     const g = this.goal; if (!g) return; if (!this.path || this.path.L.length < 2) { this.plan(p); if (this.path!.L.length < 2) return; }
-    const w = this.path!, [s, d] = project(w, p.x, p.z, Math.max(0, this.s - (g.path ? 4 : 25)), this.s + 90 + p.speed * 2); this.off = d; if (d < 30) this.s = g.path ? Math.max(this.s, s) : s;
+    const w = this.path!, [s, d] = project(w, p.x, p.z, Math.max(0, this.s - (g.path ? 4 : 25)), g.path ? this.s + 26 + p.speed * .6 : this.s + 90 + p.speed * 2); this.off = d; if (d < 30 && !g.path) this.s = s; /* у заїзді поступ рахує Races */
     this.wait -= dt; if (!g.path) { this.lost = d > 26 ? this.lost + dt : 0; if (this.lost > .8 && this.wait < 0) { this.lost = 0; this.plan(p); } }
-    const a = pathAt(w, Math.min(w.len, this.s + 16 + p.speed * .9)), want = Math.atan2(a[0] - p.x, a[1] - p.z), e = wrap(want - p.heading); this.dir += wrap(e - this.dir) * Math.min(1, dt * 9);
+    const a = pathAt(w, Math.min(w.len, this.s + 16 + p.speed * .9)), want = Math.atan2(a[0] - p.x, a[1] - p.z), e = wrap(want - view); this.dir += wrap(e - this.dir) * Math.min(1, dt * 9);
     this.turn = null; const h0 = pathAt(w, this.s + 3)[2]; for (let q = 12; q < 170 && this.s + q < w.len - 6; q += 6) { const t = wrap(pathAt(w, this.s + q + 14)[2] - pathAt(w, this.s + q - 8)[2]); if (Math.abs(t) > .6 && Math.abs(wrap(pathAt(w, this.s + q + 14)[2] - h0)) > .45) { this.turn = { d: q, a: t }; break; } }
   }
   /** підказка словами */

@@ -3,13 +3,17 @@
 import fs from 'node:fs';
 import ClipperLib from 'clipper-lib';
 import { placeSigns, palIndex } from './business.mjs';
-import { placeObjects } from './objects.mjs';
+import { placeObjects, FBR } from './objects.mjs';
 import { PASS } from './passports.mjs';
 import { placeFences } from './fences.mjs';
 import { trafficGraph } from './traffic.mjs';
 import { MAIN, placeCentre } from './centre.mjs';
 import { placeSignals } from './signals.mjs';
 import { placePower, placeWires } from './wires.mjs';
+import { BUILT, COMPLEXES, complexOf, complexLevels, guessLevels } from './complexes.mjs';
+import { addressIndex } from './addresses.mjs';
+import { placeGifts } from './gifts.mjs';
+import { findExits } from './exits.mjs';
 import { PARK, SQUARES, XMAS, PIXEL, alley, parkTrees, parkObjects } from './park.mjs';
 /** кольори справжніх фасадів за фото Wikimedia Commons (id контуру OSM -> [r, g, b, поверхи]) */ const FACADE = JSON.parse(fs.readFileSync(new URL('../data/facades.json', import.meta.url)));
 import { H, setHeights, prepBridge, project, along, len, deckOff, DS } from '../src/map/heights.ts';
@@ -90,7 +94,7 @@ for (const e of raw.elements) {
   const rings = e.type === 'relation' ? (e.members ? ringsOf(e) : []) : e.geometry ? [geo(e.geometry)] : [];
   for (const p of rings) {
     if (p.length < 2) continue;
-    if ((t.building || LM[e.id]) && t.building !== 'roof') { if (closed(p) && t.building !== 'construction') buildings.push({ p: p.slice(0, -1), t, id: e.id }); }
+    if ((t.building || LM[e.id]) && t.building !== 'roof') { if (closed(p) && (t.building !== 'construction' || BUILT.has(e.id))) buildings.push({ p: p.slice(0, -1), t, id: e.id }); }
     else if (t.building === 'roof') { if (closed(p)) roofs.push(p.slice(0, -1)); }
     else if (t['building:part']) continue;
     else if (t.highway) {
@@ -189,7 +193,17 @@ function simplify(p, tol) { // прибрати майже колінеарні 
   return q;
 }
 // стилі: 0 generic, 1 austrian, 2 soviet, 3 modern, 4 historic/церква, 5 house, 6 industrial
-const outB = []; const seenB = new Set();
+const center = e => e.members && !e.bounds ? null : e.center ? [X(e.center), Z(e.center)] : e.lat ? [X(e), Z(e)] : e.bounds ? [X({ lon: (e.bounds.minlon + e.bounds.maxlon) / 2 }), Z({ lat: (e.bounds.minlat + e.bounds.maxlat) / 2 })] : (g => [g.reduce((s, q) => s + q[0], 0) / g.length, g.reduce((s, q) => s + q[1], 0) / g.length])(geo(e.geometry));
+{ // магазини заправок: скляний павільйон до навісу замість звичайного будинку (src/map/passport.ts, t: 'f')
+  const FC = [[[236, 240, 236], [.10, .95, .06]], [[20, 92, 52], [.05, .62, .20]], [[24, 40, 92], [1, .62, .02]], [[196, 26, 34], [.75, .05, .05]], [[214, 60, 40], [.8, .08, .03]], [[60, 96, 150], [.08, .32, .85]]]; let n = 0;
+  for (const e of JSON.parse(fs.readFileSync(new URL('data/poi_all.json', root))).elements) { if (e.tags?.amenity !== 'fuel') continue; const [x, z] = center(e), nm = e.tags.brand || e.tags.name || ''; if (!inBounds(x, z) || /електро/i.test(nm)) continue; const mid = p => p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]);
+    const c = buildings.filter(b => b.id === e.id || (/^(yes|retail|commercial|kiosk)$/.test(b.t.building) && !b.t.shop && !b.t.amenity && !(parseFloat(b.t['building:levels']) > 2))).map(b => { const m = mid(b.p); return { b, m, d: b.id === e.id ? -1 : inPoly(x, z, b.p) ? 0 : Math.hypot(m[0] - x, m[1] - z), A: Math.abs(area(b.p)) }; }).filter(q => q.d < 22 && q.A > 45 && q.A < 800).sort((a, b) => a.d - b.d)[0]; if (!c || PASS[c.b.id]) continue;
+    const roof = roofs.map(p => ({ m: mid(p), A: Math.abs(area(p)) })).filter(q => Math.hypot(q.m[0] - x, q.m[1] - z) < 34).sort((a, b) => b.A - a.A)[0]; let to = roof?.m; if (!to) { let bd = 1e9; for (const s of rg.near(c.m[0], c.m[1], 60)) { if (s.r.c > 3) continue; const q = segD(c.m[0], c.m[1], s); if (q < bd) { bd = q; const dx = s.x1 - s.x0, dz = s.z1 - s.z0, l = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((c.m[0] - s.x0) * dx + (c.m[1] - s.z0) * dz) / l)); to = [s.x0 + dx * t, s.z0 + dz * t]; } } } if (!to) continue;
+    const bi = FBR.find(q => q[0].test(nm || '-')), [tr, gc] = FC[bi[1]], text = bi[2] || 'МАГАЗИН'; PASS[c.b.id] = { t: 'f', a: [Math.atan2(to[1] - c.m[1], to[0] - c.m[0]) * 180 / Math.PI], w: [222, 224, 226], tr, gc, h: 4.4, sg: [text, bi[3], Math.min(4.4, text.length * .55 + .6), .66, 3.82] }; n++; }
+  console.log('магазини заправок', n);
+}
+const outB = []; const seenB = new Set(); let nGuess = 0; const zkN = {};
+for (const b of buildings) { let x = 0, z = 0; for (const q of b.p) { x += q[0] / b.p.length; z += q[1] / b.p.length; } b.cx = x; b.cz = z; b.A = Math.abs(area(b.p)); b.lv0 = parseFloat(b.t['building:levels']) || 0; }
 for (const b of buildings) {
   let p = simplify(b.p, 0.12); if (p.length < 3) continue;
   if (area(p) < 0) p.reverse();
@@ -198,7 +212,7 @@ for (const b of buildings) {
   if (!inBounds(cx, cz)) continue;
   const key = Math.round(cx) + '_' + Math.round(cz) + '_' + Math.round(A); if (seenB.has(key)) continue; seenB.add(key);
   const t = b.t, k = t.building, H = hash(b.id), D = Math.hypot(cx, cz);
-  let lv = parseFloat(t['building:levels']) || 0;
+  let lv = b.lv0; const zk = LM[b.id] || PASS[b.id] ? null : complexOf(b); if (zk) { const n = complexLevels(zk, b); lv = zk.zk < 6 ? n : lv || n; zkN[zk.n] = (zkN[zk.n] || 0) + 1; } else if (!lv && k === 'apartments' && A > 200) { lv = guessLevels(b, buildings); if (lv) nGuess++; }
   let prDist = 99; for (const q of [...p, [cx, cz]]) for (const s of prg.near(q[0], q[1], 24)) prDist = Math.min(prDist, segD(q[0], q[1], s));
   const pr = prDist < 22 || PRIORITY.test(t['addr:street'] || '');
   let mnDist = 99; if (!pr && D < 1300) for (const q of [...p, [cx, cz]]) for (const s of mng.near(q[0], q[1], 22)) mnDist = Math.min(mnDist, segD(q[0], q[1], s) - s.r.w / 2);
@@ -209,28 +223,29 @@ for (const b of buildings) {
   else if (/garage|garages|shed|service|industrial|warehouse|hangar/.test(k) || (k === 'yes' && A < 45)) st = 6;
   else if (/^(house|detached|semidetached_house|terrace)$/.test(k) || (k === 'yes' && D > 750 && A < 230 && lv < 3)) st = 5;
   else if (/commercial|retail|supermarket|office|hotel|mall/.test(k) || (t.shop && !lv)) st = D < 550 && lv < 5 ? 1 : 3;
-  else if (lv >= 10) st = H < 0.6 ? 3 : 2;
+  else if (zk || lv >= 10) st = zk || H < 0.6 ? 7 : 2; // житлова вежа — не офіс: новобудова або панелька
   else if (k === 'apartments' && lv >= 5) st = D < 550 ? 1 : 2;
   else if (D < 750) st = 1;
   else if (lv >= 4) st = 2; else st = 0;
-  if (pr && !church && st !== 6 && lv <= 5) st = 1;
+  if (pr && !church && st !== 6 && st !== 7 && lv <= 5) st = 1;
   if (!lv && !LM[b.id] && Math.hypot(cx - 58.8, cz + 383.9) < 125) lv = A > 250 ? 1 : 2; // ряди довкола критого ринку низькі: купол видно з вулиці
   if (!lv) lv = st === 6 ? 1 : st === 5 ? (A < 90 ? 1 : 2) : st === 1 ? (pr ? 3 : A < 100 ? 1 + (H > .5) : 2 + Math.floor(H * 2)) : st === 3 ? 2 + Math.floor(H * 3) : k === 'apartments' ? 5 : A > 900 ? 3 : 2;
-  const FC = FACADE[b.id]; if (FC && !church) { if (!parseInt(t['building:levels'])) lv = FC[3]; if (st !== 2 && st !== 3) st = 1; }
+  const FC = FACADE[b.id]; if (FC && !church) { if (!parseInt(t['building:levels'])) lv = FC[3]; if (st !== 2 && st !== 3 && st !== 7) st = 1; }
   lv = Math.max(1, Math.round(lv));
   let kind = church ? 1 : 0;
-  const fh = st === 1 ? (pr ? 3.7 : 3.4) : st === 3 ? 3.3 : st === 6 ? 2.8 : 2.9;
-  let h = parseFloat(t.height) > 5 ? parseFloat(t.height) : lv * fh + (st === 1 ? 0.8 : st === 2 || st === 3 ? 0.7 : 0.2);
+  const fh = st === 1 ? (pr ? 3.7 : 3.4) : st === 3 ? 3.3 : st === 7 ? 3 : st === 6 ? 2.8 : 2.9;
+  let h = parseFloat(t.height) > 5 ? parseFloat(t.height) : lv * fh + (st === 1 ? 0.8 : st === 2 || st === 3 || st === 7 ? 0.7 : 0.2);
   if (church) { h = Math.min(12, 5 + Math.sqrt(A) * 0.28); lv = 1; }
   const lm = LM[b.id]; if (lm) { kind = lm[0]; if (!lm[1]) { lm[1] = cx; lm[2] = cz; } }
   const ps = PASS[b.id]; if (ps) { // паспорт: рамка вздовж довгої осі, для храмів — входом на захід
     kind = 40; h = ps.h; let L = 0, a = 0; p.forEach((q, i) => { const w = p[(i + 1) % p.length], l = Math.hypot(w[0] - q[0], w[1] - q[1]); if (l > L) { L = l; a = Math.atan2(w[1] - q[1], w[0] - q[0]); } }); const ext = a => { const u = p.map(q => q[0] * Math.cos(a) + q[1] * Math.sin(a)); return [Math.min(...u), Math.max(...u)]; }; let A0 = a; if (ps.a) A0 = ps.a[0] * Math.PI / 180; else { const [m, M] = ext(a), [m2, M2] = ext(a + Math.PI / 2); if (M2 - m2 > M - m) A0 = a + Math.PI / 2; } if (ps.t === 'c' && !ps.a && Math.cos(A0) > 0) A0 += Math.PI; const [u0, u1] = ext(A0), [v0, v1] = ext(A0 + Math.PI / 2), u = (u0 + u1) / 2, v = (v0 + v1) / 2; b.ps = { x: u * Math.cos(A0) - v * Math.sin(A0), z: u * Math.sin(A0) + v * Math.cos(A0), a: A0, ps };
   }
-  const flat = st === 2 || st === 3 || (st === 6 && A > 60) || (st === 0 && A > 700) || t['roof:shape'] === 'flat';
-  const o = { p, h, lv, st, kind, pr: pr ? 1 : main && st === 1 ? 2 : 0, roof: flat ? 0 : 1, seed: Math.floor(H * 255), cx, cz, A, shop: st === 1 && (pr || D < 450 || t.shop) ? 1 : st === 3 ? 1 : 0, name: t.name, lm, ps: b.ps, cw: FC?.slice(0, 3) };
+  const flat = st === 2 || st === 3 || st === 7 || (st === 6 && A > 60) || (st === 0 && A > 700) || t['roof:shape'] === 'flat';
+  const o = { p, h, lv, st, zk: zk?.zk || 8, kind, pr: pr ? 1 : main && st === 1 ? 2 : 0, roof: flat ? 0 : 1, seed: Math.floor(H * 255), cx, cz, A, shop: st === 1 && (pr || D < 450 || t.shop) ? 1 : st === 3 ? 1 : 0, name: t.name, lm, ps: b.ps, cw: FC?.slice(0, 3) };
   outB.push(o);
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) bg.add(p[j][0], p[j][1], p[i][0], p[i][1], { x0: p[j][0], z0: p[j][1], x1: p[i][0], z1: p[i][1], b: o, i });
 }
+console.log('ЖК', zkN, 'поверхи за сусідами:', nGuess);
 const inBuilding = (x, z) => { const s = new Set(); for (const e of bg.near(x, z, 40)) s.add(e.b); for (const b of s) if (inPoly(x, z, b.p)) return true; return false; };
 
 // колізії: ребра стін без ділянок, крізь які проходить проїзд (арки)
@@ -299,13 +314,15 @@ const bbox = p => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of p)
 for (const o of [...roads, ...foots, ...areas]) o.bb = bbox(o.p); for (const w of water) w.bb = bbox(w.poly || w.line);
 const hit = (bb, x, z, m) => bb[2] > x - m && bb[0] < x + CH + m && bb[3] > z - m && bb[1] < z + CH + m;
 
+/** стоянки, яких немає в OSM: місце наближене. Перша — поруч з ОККО на Хриплинській, там вечорами збираються */
+const LOTS = [[[1351, 742], [1409, 740], [1409, 747], [1419, 747], [1419, 755], [1409, 755], [1409, 772], [1350, 777]]];
 for (const [key, c] of chunks) {
   const [ix, iz] = key.split('_').map(Number), x0 = ix * CH, z0 = iz * CH;
   const near = l => l.filter(o => hit(o.bb, x0, z0, 30));
   const rect = [orient([{ X: x0 * S, Y: z0 * S }, { X: (x0 + CH) * S, Y: z0 * S }, { X: (x0 + CH) * S, Y: (z0 + CH) * S }, { X: x0 * S, Y: (z0 + CH) * S }])];
   const rs = near(roads), clean = p => Clipper.CleanPolygons(p, 0.04 * S).filter(q => q.length > 2);
   const drv = rs.filter(r => r.c < 5 && r.br < 0);
-  let road = op(ctIntersection, clean(op(ctUnion, buf(drv))), rect);
+  let road = op(ctIntersection, clean(op(ctUnion, [...buf(drv), ...LOTS.filter(p => hit(bbox(p), x0, z0, 1)).map(p => orient(I(p)))])), rect);
   const pedRaw = [...buf(rs.filter(r => r.c === 5)), ...near(areas).filter(a => a.ped).map(a => orient(I(a.p)))];
   let ped = op(ctDifference, op(ctIntersection, clean(op(ctUnion, pedRaw)), rect), road);
   const sideRaw = [...buf(drv.filter(r => r.c < 4), 2.6), ...buf(near(foots)), ...near(areas).filter(a => !a.ped).map(a => orient(I(a.p)))];
@@ -338,6 +355,7 @@ for (const [key, c] of chunks) {
 const lg = new Grid(20); let nl = 0;
 const lampOK = (x, z, m) => { if (!inBounds(x, z)) return false; if (roadGap(x, z) < 0.5 || bldGap(x, z) < 0.9 || inBuilding(x, z)) return false; for (const l of lg.near(x, z, m)) if (Math.hypot(l[0] - x, l[1] - z) < m) return false; return true; };
 const putLamp = (x, z, dx, dz, k, y = 0) => { const l = [x, z, dx, dz, k, y]; lg.add(x, z, x, z, l); C(x, z).lamps.push(l); nl++; };
+for (const [x, z, dz] of [[1366, 739.3, 1], [1394, 738.3, 1], [1378, 776.8, -1], [1401, 774.2, -1]]) putLamp(x, z, 0, dz, 1); // стоянка біля ОККО
 for (const r of [...roads].sort((a, b) => (b.pr - a.pr) || a.c - b.c)) {
   if (r.c === 4) continue;
   const step = r.pk ? (r.w > 5 ? 20 : 27) : r.pr ? 21 : r.c <= 1 ? 27 : r.c === 5 ? 24 : 34, T = r.L[r.L.length - 1]; let side = 1;
@@ -368,7 +386,7 @@ const tree = (x, z, k, m) => {
   for (const t of tg.near(x, z, m)) if (Math.hypot(t[0] - x, t[1] - z) < m) return;
   for (const l of lg.near(x, z, 2)) if (Math.hypot(l[0] - x, l[1] - z) < 2) return;
   if (k === 1 && Math.hypot(x + 52, z + 17) < 130) k = 0; // біля Ратуші хвойних немає
-  const t = [x, z, k, 0.75 + rnd() * 0.55]; tg.add(x, z, x, z, t); C(x, z).trees.push(t); nt++; return true;
+  if (LOTS.some(p => inPoly(x, z, p))) return; const t = [x, z, k, 0.75 + rnd() * 0.55]; tg.add(x, z, x, z, t); C(x, z).trees.push(t); nt++; return true;
 };
 if (PK) parkTrees({ park: PK, woods, alleys: roads.filter(r => r.pk), inPoly, bbox, area, tree });
 for (const [x, z] of treesRaw) if (!(PK && inPoly(x, z, PK))) tree(x, z, rnd() < .12 ? 1 : 0, 2.5);
@@ -415,7 +433,7 @@ for (const w of lakes) {
     acc -= L;
   }
 }
-const poi = JSON.parse(fs.readFileSync(new URL('data/poi.json', root))).elements, shops = [], center = e => e.center ? [X(e.center), Z(e.center)] : e.lat ? [X(e), Z(e)] : e.bounds ? [X({ lon: (e.bounds.minlon + e.bounds.maxlon) / 2 }), Z({ lat: (e.bounds.minlat + e.bounds.maxlat) / 2 })] : (g => [g.reduce((s, q) => s + q[0], 0) / g.length, g.reduce((s, q) => s + q[1], 0) / g.length])(geo(e.geometry));
+const poi = JSON.parse(fs.readFileSync(new URL('data/poi.json', root))).elements, shops = [];
 for (const e of poi) { // пірси
   if (e.tags?.man_made !== 'pier') continue; const [x, z] = center(e); let bd = 60, a = null; for (const w of water) if (w.poly && x > w.bb[0] - 40 && x < w.bb[2] + 40 && z > w.bb[1] - 40 && z < w.bb[3] + 40) for (let i = 0, j = w.poly.length - 1; i < w.poly.length; j = i++) { const p = w.poly[j], q = w.poly[i], d = segD(x, z, { x0: p[0], z0: p[1], x1: q[0], z1: q[1] }); if (d < bd) { bd = d; a = Math.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2; } } if (a !== null) put(x, z, a, 2, 14);
 }
@@ -431,6 +449,7 @@ for (const [u, v] of [[-31, -13], [-31, 12], [-34, -18], [-34, 17]]) { const a =
 for (const b of outB) if (b.ps?.ps.sg) { // напис на стіні, що дивиться на найближчу вулицю
   const [t, pal, w, h, y] = b.ps.ps.sg; let best = null; b.p.forEach((q, i) => { const a = b.p[(i + b.p.length - 1) % b.p.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < w * .8) return; const mx = (a[0] + q[0]) / 2, mz = (a[1] + q[1]) / 2, nx = (q[1] - a[1]) / L, nz = -(q[0] - a[0]) / L; let g = 99; for (let d = 2; d < 60; d += 4) { const e = roadGap(mx + nx * d, mz + nz * d, 26); if (e < 3) { g = d; break; } } if (inBuilding(mx + nx * 3, mz + nz * 3)) return; const s = g - Math.min(L, 40) * .5; if (!best || s < best.s) best = { s, x: mx + nx * .35, z: mz + nz * .35, a: Math.atan2(nx, nz), L }; }); if (best) { signs.s.push([best.x, best.z, best.a, y, Math.min(w, best.L - .4), h, t, palIndex(pal), 0]); if (b.ps.ps.t === 'm' || b.ps.ps.cl) { const k = 1.35 / .35, dx = best.x + Math.sin(best.a) * (k - 1) * .35 - b.ps.x, dz = best.z + Math.cos(best.a) * (k - 1) * .35 - b.ps.z, c = Math.cos(b.ps.a), s = Math.sin(b.ps.a); signs.s.at(-1)[0] += Math.sin(best.a) * 1; signs.s.at(-1)[1] += Math.cos(best.a) * 1; b.ps = { ...b.ps, ps: { ...b.ps.ps, fr: [+(dx * c + dz * s).toFixed(2), +(-dx * s + dz * c).toFixed(2)] } }; } } }
 const objs = placeObjects(JSON.parse(fs.readFileSync(new URL('data/poi_all.json', root))).elements, { center, inBounds, inBuilding, roadGap, bldGap, rg, put, roofs, pal: palIndex, sign: s => signs.s.push(s), onDeck: (x, z) => brOut.some(b => { const q = project(b, x, z); return !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 1; }) });
+{ /* пам'ятна табличка Василеві Парфану біля входу на стометрівку */ const x = -253.1, z = 163.5, a = -2.55; put(x, z, a, 46, 23); objs.clr.push([x, z, 1.2]); for (const [t, y, h] of [['ВАСИЛЬ ПАРФАН', .7, .13], ['1955–2025', .5, .1]]) signs.s.push([x + Math.sin(a) * .14, z - Math.cos(a) * .14, Math.atan2(Math.sin(a), -Math.cos(a)), y, t.length > 10 ? .6 : .36, h, t, palIndex('brown'), 0]); }
 if (PK) parkObjects({ C, put, water, roadGap, footGap, clr: objs.clr, marks: objs.marks, inPoly, park: PK, area, tree });
 const onDeck = (x, z) => brOut.some(b => { const q = project(b, x, z); return !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 1; }), towers = []; for (const c of chunks.values()) for (const e of c.ex || []) if (e[3] === 28) towers.push(e);
 const fen = placeFences(JSON.parse(fs.readFileSync(new URL('data/geo_extra.json', root))).elements, { X, Z, C, inBounds, inBuilding, roadGap, bldGap, onDeck, under: onDeck, put, towers, lampOK, putLamp, foot: (x, z) => footGap(x, z) < .4,
@@ -462,7 +481,7 @@ for (const [key, c] of chunks) {
   const cm = a => a.flatMap(q => [Math.round((q[0] - x0) * 100), Math.round((q[1] - z0) * 100)]);
   const P = (q, ...r) => [Math.round((q[0] - x0) * 100), Math.round((q[1] - z0) * 100), ...r];
   const o = {
-    b: c.b.map(b => [cm(b.p), +b.h.toFixed(2), b.lv, b.st, b.kind, b.pr, b.roof, b.seed, b.shop, b.col.map(s => s.map((v, i) => Math.round((v - (i % 2 ? z0 : x0)) * 100))).flat(), ...(b.ps ? [[...P([b.ps.x, b.ps.z]), +b.ps.a.toFixed(4), (({ nm, a, sg, ...q }) => q)(b.ps.ps)]] : b.lm ? [[...P([b.lm[1], b.lm[2]]), +(b.lm[3] * Math.PI / 180).toFixed(4)]] : b.se || b.cw ? [0, b.se ? [...b.se] : 0, ...(b.cw ? [b.cw] : [])] : [])]),
+    b: c.b.map(b => [cm(b.p), +b.h.toFixed(2), b.lv, b.st === 7 ? 70 + b.zk : b.st, b.kind, b.pr, b.roof, b.seed, b.shop, b.col.map(s => s.map((v, i) => Math.round((v - (i % 2 ? z0 : x0)) * 100))).flat(), ...(b.ps ? [[...P([b.ps.x, b.ps.z]), +b.ps.a.toFixed(4), (({ nm, a, sg, ...q }) => q)(b.ps.ps)]] : b.lm ? [[...P([b.lm[1], b.lm[2]]), +(b.lm[3] * Math.PI / 180).toFixed(4)]] : b.se || b.cw ? [0, b.se ? [...b.se] : 0, ...(b.cw ? [b.cw] : [])] : [])]),
     ...(c.sg ? { sg: c.sg.map(s => [...P([s[0], s[1]]), ...P([s[2], s[3]]), s[4]]) } : {}), ...(c.ex ? { ex: c.ex.map(e => P(e, +e[2].toFixed(3), e[3], +e[4].toFixed(2))) } : {}),
     road: c.road, side: c.side, ped: c.ped, ice: c.ice, ...(c.riv.length ? { riv: c.riv } : {}), ground: c.ground,
     r: c.r.map(r => [cm(r.p), +r.w.toFixed(1), r.c, r.n]),
@@ -491,5 +510,6 @@ for (const [id, n, D, front] of VIEW) {
 places.push(...objs.marks); if (PK) spotsOut.push(['Ялинка в парку', -1129.5, 1181.8, -.734]);
 fs.writeFileSync(new URL('signs.json', dir), JSON.stringify({ pal: signs.pal, s: signs.s.map(s => [+s[0].toFixed(2), +s[1].toFixed(2), +s[2].toFixed(3), +s[3].toFixed(2), +s[4].toFixed(2), s[5], s[6], s[7], s[8]]) }));
 fs.writeFileSync(new URL('traffic.json', dir), JSON.stringify(trafficGraph(roads, signals, MIN, MAX)));
-fs.writeFileSync(new URL('index.json', dir), JSON.stringify({ size: CH, chunks: list, names, map, water: wmap, min: MIN, max: MAX, places, xmas: { main: XMAS, pixel: PIXEL }, shops: shops.map(s => [s[0], Math.round(s[1]), Math.round(s[2])]), spots: spotsOut, terrain, bridges: brOut.map(({ L, bb, ...b }) => b) }));
+fs.writeFileSync(new URL('addr.json', dir), JSON.stringify(addressIndex([...raw.elements, ...JSON.parse(fs.readFileSync(new URL('data/poi_all.json', root))).elements.filter(e => e.type === 'node')], roads, names, { center, inBounds })));
+fs.writeFileSync(new URL('index.json', dir), JSON.stringify({ gifts: placeGifts(map, MIN, MAX), exits: findExits(roads, MIN, MAX, names), size: CH, chunks: list, names, map, water: wmap, min: MIN, max: MAX, places, xmas: { main: XMAS, pixel: PIXEL }, train: globalThis.TRAIN, shops: shops.map(s => [s[0], Math.round(s[1]), Math.round(s[2])]), spots: spotsOut, terrain, bridges: brOut.map(({ L, bb, ...b }) => b) }));
 console.log({ chunks: list.length, MB: (total / 1e6).toFixed(1), buildings: outB.length, ribbons, lamps: nl, trees: nt, cars: nc, cross: zg.length, spots });

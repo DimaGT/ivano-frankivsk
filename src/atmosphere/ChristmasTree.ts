@@ -21,11 +21,11 @@ export function mainTree(P: Props, x: number, z: number) {
   // нитки: точки світлодіодів
   const S = 54, N = 58, d = new Float32Array(S * N * 4); let n = 0; for (let i = 0; i < S; i++) for (let k = 0; k < N; k++) { const t = (k + (i % 2) * .5) / N, p = at(i / S * 6.2832, t); d.set([p.x, p.y, p.z, (i * 7 + k * 3) % 11 / 11], n++ * 4); }
   const ge = new THREE.InstancedBufferGeometry(); ge.index = P.quad.index; ge.setAttribute('position', P.quad.attributes.position); ge.setAttribute('aP', new THREE.InstancedBufferAttribute(d, 4)); ge.instanceCount = n; ge.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 9, 0), 40);
-  const uni = { uTime: U.uTime, uNight: U.uNight, ...TU }, led = new THREE.Mesh(ge, new THREE.ShaderMaterial({
+  const uni = { uTime: U.uTime, uNight: U.uNight, uCnt: U.uCnt, ...TU }, led = new THREE.Mesh(ge, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: uni,
-    vertexShader: `${TERR}attribute vec4 aP; varying vec2 q; varying vec3 c; uniform float uTime,uNight; ${HUE}
+    vertexShader: `${TERR}attribute vec4 aP; varying vec2 q; varying vec3 c; uniform float uTime,uNight,uCnt; ${HUE}
       void main(){ q=position.xy; vec3 O=(modelMatrix*vec4(0.,0.,0.,1.)).xyz, W=(modelMatrix*vec4(aP.xyz,1.)).xyz; vec2 nr=normalize(aP.xz); float face=dot(nr,normalize(cameraPosition.xz-O.xz)); W.y+=tH(O.xz); vec4 p=viewMatrix*vec4(W,1.); float D=-p.z; p.xy+=q*(.055+D*.0015);
-      vec3 h=hue(atan(aP.z,aP.x),aP.y); float w=step(.45,fract(aP.w*3.7+floor(uTime*.5+aP.w*5.)*.37)); c=mix(h*1.7,vec3(1.,.97,.9),.10+.62*w)*(.75+.25*sin(uTime*3.+aP.w*40.))*(.35+.65*smoothstep(-.5,.4,face))*2.2/(1.+D*.012)*(.28+.72*uNight)*exp(-D*D*.000006); gl_Position=projectionMatrix*p; }`,
+      vec3 h=hue(atan(aP.z,aP.x),aP.y); float w=step(.45,fract(aP.w*3.7+floor(uTime*.5+aP.w*5.)*.37)); c=mix(h*1.7,vec3(1.,.97,.9),.10+.62*w)*(.75+.25*sin(uTime*3.+aP.w*40.))*(.35+.65*smoothstep(-.5,.4,face))*2.2/(1.+D*.012)*(.28+.72*uNight)*exp(-D*D*.000006); /* відлік: золоте світло піднімається знизу вгору */ if(uCnt>0.){ float y=(aP.y-1.7)/14.5, e=smoothstep(uCnt+.008,uCnt-.008,y); c=mix(c*.10,vec3(2.6,1.7,.55)*(.8+.2*sin(uTime*9.+aP.w*40.))*(.4+.6*face*face+.2)/(1.+D*.012)+vec3(3.,2.4,1.4)*exp(-abs(y-uCnt)*60.),e); } gl_Position=projectionMatrix*p; }`,
     fragmentShader: 'varying vec2 q; varying vec3 c; void main(){ float r=length(q); gl_FragColor=vec4(c*(smoothstep(.5,.2,r)+.10*smoothstep(1.,.2,r)),1.); }' })); led.renderOrder = 6; g.add(led);
   // м'яке кольорове сяйво всередині конуса
   const pr: THREE.Vector2[] = []; for (let i = 0; i <= 10; i++) pr.push(new THREE.Vector2(cone(i / 10) - .22, Y0 + (Y1 - Y0) * i / 10));

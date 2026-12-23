@@ -1,21 +1,27 @@
 // Двигун і постріли — зі справжніх записів (tools/sound.mjs -> public/sound/m3.bin); шини, сніг, вітер, наддув, удари синтезуються. Якщо файл не завантажився, двигун теж синтезується (engine.ts).
 import type { DriftPhysics } from '../car/DriftPhysics';
+import { prefs } from '../game/Save';
 import { LAYERS, engineLoop, layerGain, popBuffer } from './engine';
+import { Echo, type Room } from './Echo';
+import { Radio } from './Radio';
+import { Venue } from './Venue';
+import { Bells } from './bells';
+const LITE = matchMedia('(pointer: coarse)').matches;
 export class GameAudio {
   ctx: AudioContext | null = null; private master!: GainNode; private cab!: BiquadFilterNode; private n: Record<string, any> = {}; muted = false; private lastThr = 0; private popT = 0; private nextPop = 0; private lastGear = 1; private pops: AudioBuffer[] = []; private popBus!: GainNode; private popCab!: BiquadFilterNode; private shots: { t: number; v: number; big: boolean }[] = [];
-  private bank: Record<string, { sr: number; d: Float32Array<ArrayBuffer> }> = {}; private big0 = 6; private rev!: GainNode; private crk: number[] = [];
+  private bank: Record<string, { sr: number; d: Float32Array<ArrayBuffer> }> = {}; private big0 = 6; private crk: number[] = []; echo: Echo | null = null; radio = new Radio(LITE); /** усе, крім музики: звідси пише кліп */ private game!: GainNode; private tapOut: MediaStreamAudioDestinationNode | null = null;
   /** завантажує записи; без них гра працює на синтезі */
   async load() { try { const b = await (await fetch('./sound/m3.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), h: [string, number, number, number][] = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); for (const [k, sr, o, l] of h) { const s = new Int16Array(b, 4 + n + o * 2, l), d = new Float32Array(l); for (let i = 0; i < l; i++) d[i] = s[i] / 32768; this.bank[k] = { sr, d }; } } catch (e) { console.warn('звук: синтез замість записів', e); this.bank = {}; } }
   start() {
-    if (this.ctx) { this.ctx.resume(); return; } const c = this.ctx = new AudioContext(); this.master = c.createGain(); this.master.gain.value = 0; this.master.gain.linearRampToValueAtTime(this.muted ? 0 : .7, c.currentTime + 1.2); const out = c.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .6 ? a : .6 + .37 * Math.tanh((a - .6) / .37)); } out.curve = cv; const half = c.createGain(); half.gain.value = .5; half.connect(out).connect(c.destination); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; this.cab = c.createBiquadFilter(); this.cab.type = 'lowpass'; this.cab.frequency.value = 20000; this.master.connect(this.cab).connect(comp).connect(half);
+    if (this.ctx) { this.ctx.resume(); return; } const c = this.ctx = new AudioContext(); this.master = c.createGain(); this.master.gain.value = 0; this.master.gain.linearRampToValueAtTime(this.vol, c.currentTime + 1.2); const out = c.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .6 ? a : .6 + .37 * Math.tanh((a - .6) / .37)); } out.curve = cv; const half = c.createGain(); half.gain.value = .5; half.connect(out).connect(c.destination); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; this.cab = c.createBiquadFilter(); this.cab.type = 'lowpass'; this.cab.frequency.value = 20000; this.master.connect(this.cab).connect(comp).connect(half);
     const G = (v: number, to: AudioNode = this.master) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; }, F = (t: BiquadFilterType, f: number, q: number, to: AudioNode) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
     const loop = (b: AudioBuffer, g: AudioNode, at = 0) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(g); s.start(at); return s; };
     // постріли йдуть повз головний компресор власним каналом, тому не «присідають» під двигуном
-    this.popBus = c.createGain(); this.popBus.gain.value = this.muted ? 0 : 1; this.popCab = c.createBiquadFilter(); this.popCab.type = 'lowpass'; this.popCab.frequency.value = 20000; const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.ratio.value = 12; lim.attack.value = .001; lim.release.value = .06; this.popBus.connect(this.popCab).connect(lim).connect(half);
+    this.popBus = c.createGain(); this.popBus.gain.value = this.muted ? 0 : prefs.vEng; this.popCab = c.createBiquadFilter(); this.popCab.type = 'lowpass'; this.popCab.frequency.value = 20000; const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.ratio.value = 12; lim.attack.value = .001; lim.release.value = .06; this.popBus.connect(this.popCab).connect(lim).connect(half);
     const mk = (d: Float32Array, sr: number) => { const b = c.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); return b; }, B = this.bank, real = Object.keys(B).filter(k => /^p\d/.test(k)), bigs = Object.keys(B).filter(k => /^b\d/.test(k));
     this.pops = real.length ? [...real, ...bigs].map(k => mk(B[k].d, B[k].sr)) : Array.from({ length: 9 }, (_, i) => mk(popBuffer(i, i > 5 ? 1 : 0, c.sampleRate), c.sampleRate)); this.big0 = real.length || 6;
-    // відлуння вулиці: ранні відбиття від фасадів + короткий розсіяний хвіст
-    { const sr = c.sampleRate, L = Math.round(sr * .55), ir = c.createBuffer(2, L, sr); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { const t = i / sr; lp += ((Math.random() * 2 - 1) - lp) * (.55 - .4 * t / .55); d[i] = lp * Math.exp(-t * 9) * Math.min(1, t / .03) * .5; } for (const [t, g] of [[.023, .8], [.038, -.55], [.061, .45], [.087, .3], [.124, .2]]) { const k = Math.round((t + ch * .004) * sr); for (let i = 0; i < 40; i++) d[k + i] += g * Math.exp(-i / 9); } } const cv = c.createConvolver(); cv.buffer = ir; this.rev = c.createGain(); this.rev.gain.value = .3; const s = c.createGain(); s.gain.value = 1; s.connect(cv).connect(this.rev).connect(half); this.popCab.connect(s); this.n.send = s; }
+    // відлуння: стіни, міст, двір — Echo.ts
+    this.game = half; const mus = c.createGain(); mus.gain.value = .5; mus.connect(out); this.echo = new Echo(c, half, LITE); this.n.send = this.echo.input; { const s = c.createGain(); s.gain.value = 1; this.popCab.connect(s).connect(this.echo.input); } this.radio.muted = this.muted; this.radio.attach(c, mus, this.echo.input); this.bells = new Bells(c, mus, this.echo.input, () => this.muted ? 0 : Math.max(.3, prefs.vMus));
     // двигун: 8 шарів обертів × (газ / накат), стартують одночасно, тож лишаються у фазі
     const eng = G(1.4); { const s = G(.35, this.n.send); eng.connect(s); } const t0 = c.currentTime + .05; this.n.eng = eng; this.n.on = G(0, eng); this.n.off = G(.4, eng);
     this.n.layers = LAYERS.map(rpm => [1, 0].map(load => { const q = B[(load ? 'on' : 'off') + rpm], b = q ? mk(q.d, q.sr) : mk(engineLoop(rpm, load, c.sampleRate), c.sampleRate); const g = G(0, load ? this.n.on : this.n.off); return { rpm, g, s: loop(b, g, t0) }; }));
@@ -25,7 +31,20 @@ export class GameAudio {
   }
   /** у салоні звук глухіший */
   inside(v: boolean) { if (this.ctx) this.popCab.frequency.setTargetAtTime(v ? 2600 : 20000, this.ctx.currentTime, .08); if (this.ctx) this.cab.frequency.setTargetAtTime(v ? 2000 : 20000, this.ctx.currentTime, .08); }
-  mute(v: boolean) { this.muted = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0 : .7, this.ctx.currentTime, .05); if (this.ctx) this.popBus.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, .05); }
+  private get vol() { return this.muted ? 0 : .7 * prefs.vEng; }
+  mute(v: boolean) { this.muted = this.radio.muted = v; this.levels(); }
+  /** гучність із налаштувань */
+  levels() { this.radio.levels(); this.bells?.level(); if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(this.vol, t, .05); this.popBus.gain.setTargetAtTime(this.muted ? 0 : prefs.vEng, t, .05); }
+  /** меню, згорнута вкладка: двигун не гуде */
+  pause(v: boolean) { if (!this.ctx) return; this.radio.hold(v); if (v) void this.ctx.suspend(); else void this.ctx.resume(); }
+  /** що довкола: міняє відлуння двигуна, пострілів, шин */
+  room(m: Room) { if (this.ctx) this.echo?.update(m); }
+  /** дзвони новорічної ночі */ bells: Bells | null = null;
+  /** звук для кліпу: гра й музика, крім файлів гравця */
+  venue: Venue | null = null; private venueP = false;
+  /** музика місця поруч: vol 0–1, open 0–1, номер мелодії */
+  place(vol: number, open: number, song: number, dt: number) { const c = this.ctx; if (!c) return; if (!this.venue) { if (vol > .004 && !this.venueP) { this.venueP = true; void this.radio.sounds(c).then(b => { this.venue = new Venue(c, b, this.game, this.echo!.input); }); } return; } this.venue.set(vol * prefs.vMus, open, song, dt); }
+  tap(v: boolean): MediaStream | null { const c = this.ctx; if (!c) return null; this.radio.record(v); if (!v) { if (this.tapOut) { this.game.disconnect(this.tapOut); this.radio.clip.disconnect(this.tapOut); this.tapOut = null; } return null; } this.tapOut = c.createMediaStreamDestination(); this.game.connect(this.tapOut); this.radio.clip.connect(this.tapOut); return this.tapOut.stream; }
   /** один постріл із вихлопу, v — гучність */
   private pop(v: number, big = false) { const c = this.ctx!; const s = c.createBufferSource(), g = c.createGain(); const m = this.big0, i = big ? m + (Math.random() * (this.pops.length - m) | 0) : Math.random() * m | 0; s.buffer = this.pops[i]; s.playbackRate.value = .92 + Math.random() * .15; g.gain.value = v; this.n.eng.gain.setTargetAtTime(.95, c.currentTime, .004); this.n.eng.gain.setTargetAtTime(1.4, c.currentTime + .03, .04); s.connect(g).connect(this.popBus); s.start(); }
   private burst(f: number, dur: number, v: number, type: BiquadFilterType = 'lowpass', q = 1, to = f) { const c = this.ctx; if (!c) return; const s = c.createBufferSource(); s.buffer = this.n.noise; const b = c.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, c.currentTime); b.frequency.exponentialRampToValueAtTime(to, c.currentTime + dur); b.Q.value = q; const g = c.createGain(); g.gain.setValueAtTime(v, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur); s.connect(b).connect(g).connect(this.master); s.start(c.currentTime, Math.random() * 2, dur + .05); }
@@ -36,6 +55,7 @@ export class GameAudio {
   clang(v: number) { this.burst(1500 + Math.random() * 900, .22, Math.min(.5, .12 + v * .016), 'bandpass', 9, 1200); this.burst(500, .1, Math.min(.5, .1 + v * .018), 'lowpass', 1, 160); }
   /** клаксон: дві ноти, тихіше з відстанню */
   horn(d: number, big: boolean) { const c = this.ctx; if (!c) return; const t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(), v = Math.min(.16, 1.6 / (d + 5)), L = .22 + Math.random() * .45; f.type = 'lowpass'; f.frequency.value = 2300; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.setValueAtTime(v, t + L); g.gain.exponentialRampToValueAtTime(.0005, t + L + .12); for (const h of big ? [185, 233] : [415, 508]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h * (.98 + Math.random() * .04); o.connect(f); o.start(t); o.stop(t + L + .15); } f.connect(g).connect(this.master); { const s = c.createGain(); s.gain.value = .4; g.connect(s).connect(this.n.send); } }
+  /** перемикач, затвор: коротке клацання */ click(k = 1) { this.burst(2600, .03, .10 * k, 'bandpass', 2, 1700); }
   /** свист повітря від зустрічного авто */
   whoosh(v: number) { this.burst(420, .38, Math.min(.55, v * .014), 'bandpass', .8, 190); }
   chime(up: number) { const c = this.ctx; if (!c) return; [0, 4, 7].forEach((s, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = 440 * 2 ** ((s + up * 2) / 12); const t = c.currentTime + i * .05; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g).connect(this.master); o.start(t); o.stop(t + .45); }); }

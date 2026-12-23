@@ -2,7 +2,7 @@
 export type Graph = { n: [number, number, number][]; e: [number, number, number, number, number, number, number[], number[]][] };
 /** ламана маршруту: p — точки xz, L — відстань від початку до кожної, br — точка на мосту */
 export interface Path { p: number[]; L: number[]; br: number[]; len: number }
-interface Edge { a: number; b: number; one: number; c: number; br: number; p: number[]; L: number[]; len: number }
+interface Edge { a: number; b: number; /** ширина, м */ w: number; one: number; c: number; br: number; p: number[]; L: number[]; len: number }
 interface Hit { e: number; s: number; x: number; z: number; d: number }
 
 const CLASS_COST = [1, 1, 1.05, 1.35], CELL = 100;
@@ -39,10 +39,10 @@ export class Nav {
   private E: Edge[]; private out: [number, number][][]; private grid = new Map<string, number[]>();
   constructor(g: Graph) {
     this.out = g.n.map(() => []);
-    this.E = g.e.map(([a, b, , one, c, br, , q], i) => {
+    this.E = g.e.map(([a, b, wd, one, c, br, , q], i) => {
       const w = makePath(q.map(v => v / 10)); this.out[a].push([i, 1]); this.out[b].push([i, -1]);
       for (let s = 0; s <= w.len; s += 30) { const [x, z] = pathAt(w, s), k = Math.floor(x / CELL) + '_' + Math.floor(z / CELL), l = this.grid.get(k) || []; if (!l.includes(i)) { l.push(i); this.grid.set(k, l); } }
-      return { a, b, one, c, br, p: w.p, L: w.L, len: w.len };
+      return { a, b, w: wd / 10, one, c, br, p: w.p, L: w.L, len: w.len };
     });
   }
   private poly(i: number): Path { const e = this.E[i]; return { p: e.p, L: e.L, br: e.L.map(() => e.br), len: e.len }; }
@@ -57,6 +57,7 @@ export class Nav {
     }
     return b;
   }
+  /** ширина найближчої вулиці */ width(x: number, z: number) { const h = this.near(x, z); return h ? this.E[h.e].w : 7; }
   /** шматок вулиці від s0 до s1 (можна й назад) */
   private cut(i: number, s0: number, s1: number, p: number[], br: number[]) {
     const w = this.poly(i), e = this.E[i], put = (s: number) => { const [x, z] = pathAt(w, s); p.push(x, z); br.push(e.br); };

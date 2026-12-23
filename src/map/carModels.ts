@@ -54,6 +54,13 @@ const SPEC: Record<string, Spec> = {
   lada: { keys: [[-2.04, .77, .40, .90, .92], [-1.99, .80, .33, .93, .95], [-1.2, .81, .27, .93, .96], [.8, .81, .26, .90, .93], [1.94, .80, .30, .83, .87], [2.02, .77, .36, .81, .84]], top: { z: [-1.42, -.98, .10, .74], y: .915, yr: 1.40, wb: .745, wr: .62, side: [[.13, 1], [.52, 2], [.56, 1], [.94, 2], [1, 1]] }, wheels: [-1.17, 1.22], r: .30, doors: [-.90, -.08, .78], classic: true, lampF: 1.985, lampR: -2.0 },
   van: { keys: [[-2.76, .93, .46, 1.24, 1.26], [-2.68, .985, .38, 1.26, 1.28], [1.3, .985, .36, 1.26, 1.30], [1.95, .97, .37, 1.20, 1.28], [2.5, .92, .39, 1.06, 1.14], [2.72, .82, .44, .96, 1.02]], top: { z: [-2.72, -2.66, 1.22, 1.96], y: 1.25, yr: 2.42, wb: .965, wr: .87, side: [[.70, 1], [.955, 2], [1, 1]], rear: 1 }, wheels: [-1.62, 1.72], r: .35, doors: [-.9, .55, 1.5], lampF: 2.35, lampR: -2.60 },
 };
+SPEC.sport = { keys: [[-2.30, .80, .40, .93, .96], [-2.18, .915, .27, .985, 1.03], [-1.5, .955, .22, .97, 1.04], [-.7, .935, .20, .93, .97], [.9, .93, .20, .90, .95], [1.5, .945, .21, .88, .96], [2.12, .90, .23, .80, .875], [2.32, .80, .29, .72, .785]], top: { z: [-1.74, -.72, .10, 1.06], y: .925, yr: 1.36, wb: .80, wr: .585, side: [[.20, 1], [.44, 2], [.475, 3], [.94, 2], [1, 1]] }, wheels: [-1.36, 1.44], r: .335, doors: [-.62, .92], lampF: 1.99, lampR: -2.05 };
+/** авто для суперників, привида, тусовки й патруля */
+export function heroCar(k: string, lite: boolean) {
+  if (k === 'marsh') return marsh(lite); if (k === 'taxi') return taxi(lite); const g = [car(SPEC[k === 'police' ? 'sedan' : k], lite)];
+  if (k === 'sport') g.push(tag(box(1.56, .035, .26, 0, 1.15, -2.12), 3), tag(box(.05, .13, .12, -.55, 1.08, -2.12), 3), tag(box(.05, .13, .12, .55, 1.08, -2.12), 3));
+  if (k === 'police') g.push(tag(box(1.16, .05, .26, 0, 1.485, -.35), 3), tag(box(.48, .12, .22, -.32, 1.56, -.35), 13), tag(box(.48, .12, .22, .32, 1.56, -.35), 14)); return mergeGeometries(g)!;
+}
 const taxi = (lite: boolean) => mergeGeometries([car(SPEC.wagon, lite), tag(box(.42, .13, .17, 0, 1.57, -.55), 11)])!;
 /** маршрутка: той самий фургон із вікнами на весь салон і табличкою */
 const marsh = (lite: boolean) => mergeGeometries([car({ ...SPEC.van, top: { ...SPEC.van.top, side: [[.04, 1], [.20, 8], [.215, 1], [.375, 8], [.39, 1], [.55, 8], [.565, 1], [.70, 8], [.73, 1], [.955, 2], [1, 1]] } }, lite), tag(box(1.0, .2, .1, 0, 2.38, 1.36), 11)])!;
@@ -72,8 +79,15 @@ export const makeCars = (lite = false): CarType[] => {
     { g: bus(false), L: 4.4, r: 1.25, m: 7500, share: .04, col: [0xe8b61e, 0xe9ecef, 0xe8b61e], big: true }, { g: bus(true), L: 5.7, r: 1.25, m: 11000, share: .03, col: [0xb3202c, 0x2464b0], big: true }];
 };
 /** припарковані: полегшені моделі тих самих авто */
-export const makeParked = () => ['hatch', 'sedan', 'suv', 'wagon', 'lada'].map(k => car(SPEC[k], true));
+const PARK = ['hatch', 'sedan', 'suv', 'wagon', 'lada'];
+export const makeParked = () => PARK.map(k => car(SPEC[k], true));
+/** ті самі авто здалеку: сотня трикутників замість восьми сотень, силует і вогні на місці */
+export const farParked = () => PARK.map(k => { const c = SPEC[k], K = c.keys, T = c.top, n = K.length, p: THREE.BufferGeometry[] = [], w = Math.max(...K.map(q => q[1])), pick = [0, Math.round((n - 1) * .3), Math.round((n - 1) * .7), n - 1];
+  p.push(tag(loft(pick.map(i => [K[i][0], K[i][1], K[i][2] + .08, K[i][4]] as S), .9, .05), 1)); const [zD, zC, zB, zA] = T.z, q = (x: number, y: number, z: number) => [x, y, z], v: number[] = [], f = (a: number[], b: number[], d: number[], e: number[]) => v.push(...a, ...b, ...d, ...a, ...d, ...e), R: number[] = [];
+  const A = q(-T.wb, T.y, zD), B = q(T.wb, T.y, zD), C = q(T.wb, T.y, zA), D = q(-T.wb, T.y, zA), a = q(-T.wr, T.yr, zC), b = q(T.wr, T.yr, zC), d = q(T.wr, T.yr, zB), e = q(-T.wr, T.yr, zB); f(A, a, b, B); f(B, b, d, C); f(C, d, e, D); f(D, e, a, A); R.push(...a, ...e, ...d, ...a, ...d, ...b);
+  const G = (l: number[], k: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(l, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(l.length / 3 * 2), 2)); g.computeVertexNormals(); p.push(tag(g, k)); }; G(v, 2); G(R, 1);
+  for (const z of c.wheels) for (const x of [-1, 1]) p.push(tag(new THREE.CircleGeometry(c.r, 7).rotateY(x * Math.PI / 2).translate(x * (w + .012), c.r, z), 6)); for (const x of [-1, 1]) { p.push(tag(box(.34, .13, .04, x * w * .66, K[n - 1][3] - .05, K[n - 1][0]), 4)); p.push(tag(box(.30, .13, .04, x * w * .68, K[0][3] - .05, K[0][0]), 5)); } return mergeGeometries(p)!; });
 /** GLSL: колір за видом поверхні k; paint — фарба */
-export const CAR_COL = 'k<2.5?vec3(.012,.014,.02):k<3.5?vec3(.014,.015,.017):k<4.5?vec3(.5,.52,.55):k<5.5?vec3(.2,.008,.008):k<6.5?vec3(.014):k<7.5?vec3(.3,.31,.33):k<8.5?vec3(.03,.035,.05):k<9.5?vec3(.35,.14,.02):k<10.5?vec3(.7):k<11.5?vec3(.01):vec3(.42,.43,.45)';
+export const CAR_COL = 'k<2.5?vec3(.012,.014,.02):k<3.5?vec3(.014,.015,.017):k<4.5?vec3(.5,.52,.55):k<5.5?vec3(.2,.008,.008):k<6.5?vec3(.014):k<7.5?vec3(.3,.31,.33):k<8.5?vec3(.03,.035,.05):k<9.5?vec3(.35,.14,.02):k<10.5?vec3(.7):k<11.5?vec3(.01):k<12.5?vec3(.42,.43,.45):k<13.5?vec3(.3,.01,.01):vec3(.01,.05,.4)';
 /** GLSL: відбиття неба в лаку та склі — дешевше за справжню карту оточення */
-export const CAR_GLOSS = '{ float k=floor(vK+.5); if(k<2.5||k>11.5){ vec3 n=inverseTransformDirection(normal,viewMatrix), r=reflect(V3,n); float f=pow(1.-max(dot(n,-V3),0.),4.); vec3 sk=skyBase(vec3(r.x,abs(r.y),r.z))*smoothstep(-.12,.10,r.y); totalEmissiveRadiance+=sk*(k<1.5?.045+.42*f:k<2.5?.09+.75*f:.45)+lampAt(vWP,n).rgb*(k<2.5?.05+.22*f:.2); } }';
+export const CAR_GLOSS = '{ float k=floor(vK+.5); if(k<2.5||k==12.){ vec3 n=inverseTransformDirection(normal,viewMatrix), r=reflect(V3,n); float f=pow(1.-max(dot(n,-V3),0.),4.); vec3 sk=skyBase(vec3(r.x,abs(r.y),r.z))*smoothstep(-.12,.10,r.y); totalEmissiveRadiance+=sk*(k<1.5?.045+.42*f:k<2.5?.09+.75*f:.45)+lampAt(vWP,n).rgb*(k<2.5?.05+.22*f:.2); } }';

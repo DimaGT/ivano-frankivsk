@@ -55,7 +55,7 @@ export function parkObjects({ C, put, water, roadGap, footGap, clr, marks, inPol
   add(...SLONY, .75, 36, 0, 9.4, 'Слони'); add(-1224, 1226, -.856, 44, 0, 9, 'Літній співочий майданчик'); add(-1251, 1221, .6, 43, 0, 2.4, 'Камінь Любові'); add(-1236, 1418, .8, 42, 0, 2.6, 'Лис Микита');
   // ярмарок і паровозик біля ялинки
   const u = [-.666, .746], v = [-u[1], u[0]], at = (s, o) => [XMAS[0] + u[0] * s + v[0] * o, XMAS[1] + u[1] * s + v[1] * o]; for (const s of [-12, -7, 7, 12]) { const p = at(s, 13.2); if (roadGap(...p) > 1.2) add(p[0], p[1], Math.atan2(u[1], u[0]) + Math.PI, 41, Math.abs(s) % 3, 2.6); }
-  { const p = at(-2, -13); if (roadGap(...p) > .8) add(p[0], p[1], Math.atan2(u[1], u[0]), 38, 0, 5.4); }
+  { const p = at(-2, -13); if (roadGap(...p) > .8) { const a = Math.atan2(u[1], u[0]); clr.push([p[0], p[1], 5.4]); /* паровозик їздить, тож малює його гра */ globalThis.TRAIN = [+(p[0] + u[0] * 3.9).toFixed(2), +(p[1] + u[1] * 3.9).toFixed(2), +(Math.PI / 2 - a).toFixed(3)]; } }
   clr.push([...XMAS, 6], [...PIXEL, 3.4]); marks.push({ n: 'Головна ялинка міста', x: Math.round(XMAS[0]), z: Math.round(XMAS[1]), k: 'm' }, { n: 'Ялинка захисників', x: PIXEL[0], z: PIXEL[1], k: 'm' });
   console.log('парк', { живопліт: n, парапет: par });
 }
