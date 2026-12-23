@@ -9,7 +9,7 @@ import { Signs, type SignData } from './Signs';
 import type { LampMap } from '../scene/LampMap';
 import type { Obstacles, Surface } from '../car/DriftPhysics';
 
-export interface CityIndex { size: number; chunks: string[]; names: string[]; map: [number[], number, number][]; water: number[][]; min: number[]; max: number[]; /** опрацьовані місця: назва, центр, контур */ places: { n: string; x: number; z: number; p?: number[]; /** m пам’ятник, f заправка */ k?: string }[]; shops: [string, number, number][]; spots: [string, number, number, number][]; terrain: Terrain; bridges: Bridge[] }
+export interface CityIndex { size: number; chunks: string[]; names: string[]; map: [number[], number, number][]; water: number[][]; min: number[]; max: number[]; /** опрацьовані місця: назва, центр, контур */ places: { n: string; x: number; z: number; p?: number[]; /** m пам’ятник, f заправка */ k?: string }[]; shops: [string, number, number][]; spots: [string, number, number, number][]; terrain: Terrain; /** головна ялинка (парк) і військова (Вічевий майдан) */ xmas?: { main: [number, number]; pixel: [number, number] }; bridges: Bridge[] }
 interface Lod { o: THREE.Object3D; x: number; z: number; r: number; max: number }
 interface Lamp { y: number; x: number; z: number; hx: number; hz: number; k: number; dead: boolean; inst: number; yaw: number; circle?: any }
 /** збивний реквізит: секція огородження */
@@ -31,7 +31,7 @@ export class ChunkManager {
   root = new THREE.Group(); mats = makeMaterials(); props: Props = makeProps(); chunks = new Map<string, Chunk>(); private pending = new Set<string>(); private known: Set<string>; /** невдалі спроби: після третьої квадрат пропускаємо, гра йде далі */ private fails = new Map<string, number>(); private worker: Worker;
   lodK = 1; radius = 1; everyLamp = 1; halos = true; private falling: { c: Chunk; l: Lamp; t: number; ax: number; az: number }[] = [];
   private fly: Fly[] = []; /** збито секцію: місце, швидкість */ onKnock: (x: number, z: number, v: number) => void = () => { };
-  onLampHit: (x: number, z: number) => void = () => { }; extraCircles: { x: number; z: number; r: number }[] = []; /** авто трафіку поруч */ moving: Obstacles['circles'] = [];
+  onLampHit: (x: number, z: number) => void = () => { }; extraCircles: { x: number; z: number; r: number; /** світло: радіус, колір */ l?: [number, number, number, number] }[] = []; /** авто трафіку поруч */ moving: Obstacles['circles'] = [];
   signs: Signs | null = null; setSigns(r: THREE.WebGLRenderer, d: SignData, small: boolean) { this.signs = new Signs(r, d, small); this.root.add(this.signs.mesh); }
   /** авто зараз на полотні моста: зіткнення й покриття беруться звідти */ onDeck = false; private rails: Float32Array;
   /** висота полотна мосту над землею в точці або null */
@@ -75,14 +75,14 @@ export class ChunkManager {
     const bld = (d: MeshData | null, max: number, refl: boolean) => { if (!d) return; c.queue.push(() => { const ge = this.geo(d); ge.boundingSphere = new THREE.Sphere(new THREE.Vector3(d.cx, 12, d.cz), d.r + 44); const o = new THREE.Mesh(ge, M.city); o.castShadow = refl; o.receiveShadow = true; o.layers.set(0); root.add(o); if (max) c.lods.push({ o, x: ox + d.cx, z: oz + d.cz, r: d.r, max }); }); };
     g.walls.forEach(w => bld(w, 0, true)); g.det.forEach(w => bld(w, 210, false));
     // дерева по чвертях
-    for (let q = 0; q < 4; q++) for (let v = 0; v < 5; v++) {
+    for (let q = 0; q < 4; q++) for (let v = 0; v < P.trees.length; v++) {
       const list: number[] = []; for (let i = 0; i < g.trees.length; i += 4) { const x = g.trees[i], z = g.trees[i + 1]; if ((x > 250 ? 1 : 0) + (z > 250 ? 2 : 0) !== q) continue; const kt = g.trees[i + 2], kind = kt ? kt + 1 : Math.floor(x * 7 + z * 3) % 2; if (kind === v) list.push(i); }
-      if (!list.length) continue; c.queue.push(() => { const im = new THREE.InstancedMesh(P.trees[v], P.mat.tree, list.length), m = new THREE.Matrix4(), e = new THREE.Euler(), qq = new THREE.Quaternion(); list.forEach((i, k) => { const s = g.trees[i + 3] * (v === 2 ? 1.05 : v > 2 ? 1.12 : 1.25); e.set(0, i * 1.7, 0); m.compose(new THREE.Vector3(g.trees[i], .08, g.trees[i + 1]), qq.setFromEuler(e), new THREE.Vector3(s, s * (1 + (i % 5) * .05), s)); im.setMatrixAt(k, m); }); im.castShadow = true; im.layers.set(1); im.computeBoundingSphere(); im.boundingSphere!.radius += 24; root.add(im); c.lods.push({ o: im, x: ox + (q & 1 ? 375 : 125), z: oz + (q & 2 ? 375 : 125), r: 175, max: 190 }); });
+      if (!list.length) continue; c.queue.push(() => { const im = new THREE.InstancedMesh(P.trees[v], P.mat.tree, list.length), m = new THREE.Matrix4(), e = new THREE.Euler(), qq = new THREE.Quaternion(); list.forEach((i, k) => { const s = g.trees[i + 3] * (v === 2 ? 1.05 : v > 4 ? 1 : v > 2 ? 1.12 : 1.25); e.set(0, i * 1.7, 0); m.compose(new THREE.Vector3(g.trees[i], .08, g.trees[i + 1]), qq.setFromEuler(e), new THREE.Vector3(s, s * (1 + (i % 5) * .05), s)); im.setMatrixAt(k, m); }); im.castShadow = true; im.layers.set(1); im.computeBoundingSphere(); im.boundingSphere!.radius += 24; root.add(im); c.lods.push({ o: im, x: ox + (q & 1 ? 375 : 125), z: oz + (q & 2 ? 375 : 125), r: 175, max: v > 4 ? 150 : 190 }); });
     }
     // ліхтарі
-    const L: Lamp[] = c.lamps, cnt = [0, 0, 0]; for (let i = 0; i < g.lamps.length; i += 6) { const [x, z, dx, dz, k] = [g.lamps[i] + ox, g.lamps[i + 1] + oz, g.lamps[i + 2], g.lamps[i + 3], g.lamps[i + 4]]; const a = k ? 0 : 1.7; L.push({ x, z, y: g.lamps[i + 5], hx: x + dx * a, hz: z + dz * a, k, dead: false, inst: cnt[k]++, yaw: Math.atan2(dx, dz) }); }
-    c.queue.push(() => { for (const k of [0, 1, 2]) { const im = new THREE.InstancedMesh(P.lamps[k], P.mat.lamp, Math.max(1, cnt[k])); im.count = cnt[k]; im.layers.set(0); c.lampMesh[k] = im; root.add(im); } for (const l of L) this.lampMatrix(c, l, 0, 0, 0); for (const im of c.lampMesh) { im.castShadow = false; if (im.count) { im.computeBoundingSphere(); im.boundingSphere!.radius += 30; c.lods.push({ o: im, x: ox + 250, z: oz + 250, r: 350, max: 330 }); } } });
-    if (L.length) c.queue.push(() => { const d = new Float32Array(L.length * 4); L.forEach((l, i) => d.set([l.hx - ox, (l.k ? l.k > 1 ? 4.4 : 4.7 : 7.65) + l.y, l.hz - oz, Math.min(1, l.k)], i * 4)); c.halo = billboards(P, d, P.mat.halo); c.halo.visible = this.halos; root.add(c.halo); });
+    const L: Lamp[] = c.lamps, cnt = [0, 0, 0, 0]; for (let i = 0; i < g.lamps.length; i += 6) { const [x, z, dx, dz, k] = [g.lamps[i] + ox, g.lamps[i + 1] + oz, g.lamps[i + 2], g.lamps[i + 3], g.lamps[i + 4]]; const a = k ? 0 : 1.7; L.push({ x, z, y: g.lamps[i + 5], hx: x + dx * a, hz: z + dz * a, k, dead: false, inst: cnt[k]++, yaw: Math.atan2(dx, dz) }); }
+    c.queue.push(() => { for (const k of [0, 1, 2, 3]) { const im = new THREE.InstancedMesh(P.lamps[k], P.mat.lamp, Math.max(1, cnt[k])); im.count = cnt[k]; im.layers.set(0); c.lampMesh[k] = im; root.add(im); } for (const l of L) this.lampMatrix(c, l, 0, 0, 0); for (const im of c.lampMesh) { im.castShadow = false; if (im.count) { im.computeBoundingSphere(); im.boundingSphere!.radius += 30; c.lods.push({ o: im, x: ox + 250, z: oz + 250, r: 350, max: 330 }); } } });
+    if (L.length) c.queue.push(() => { const d = new Float32Array(L.length * 4); L.forEach((l, i) => d.set([l.hx - ox, [7.65, 4.7, 4.4, 4.27][l.k] + l.y, l.hz - oz, Math.min(1, l.k)], i * 4)); c.halo = billboards(P, d, P.mat.halo); c.halo.visible = this.halos; root.add(c.halo); });
     if (g.bulbs.length) c.queue.push(() => { root.add(billboards(P, g.bulbs, P.mat.bulb)); });
     // дроти: ЛЕП видно здалеку, як і опори; вуличні зникають трохи раніше за свої стовпи, щоб не висіти в повітрі
     for (const [v, max] of [[g.wires, 0], [g.wires2, 210]] as const) if (v.length) c.queue.push(() => { const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.BufferAttribute(v, 3)); const l = new THREE.LineSegments(w, P.mat.wire); l.layers.set(1); w.computeBoundingSphere(); w.boundingSphere!.radius += 30; root.add(l); if (max) c.lods.push({ o: l, x: ox + 250, z: oz + 250, r: 350, max }); });
@@ -105,7 +105,7 @@ export class ChunkManager {
       c.lamps.forEach((l, i) => { if (!l.dead && i % this.everyLamp === 0) { const q = this.everyLamp > 1 ? 1.35 : 1; l.k ? add(l.hx, l.hz, 17, 1.25 * q, .66 * q, .25 * q, 1.1) : add(l.hx, l.hz, 23, 1.65 * q, .87 * q, .33 * q, 1.7); } });
       const g = c.g.glows; for (let i = 0; i < g.length; i += 7) add(g[i] + c.ox, g[i + 1] + c.oz, g[i + 2], g[i + 3], g[i + 4], g[i + 5], g[i + 6]);
     }
-    this.signs?.lights(add); for (const e of this.extraCircles) add(e.x, e.z, 26, .9, .55, .3, 0);
+    this.signs?.lights(add); for (const e of this.extraCircles) if (e.l) add(e.x, e.z, ...e.l, 0);
   }
   private at(x: number, z: number) { return this.chunks.get(Math.floor(x / 500) + '_' + Math.floor(z / 500)); }
   /** найближча дорога: відстань до осі, ширина, назва */
@@ -126,7 +126,7 @@ export class ChunkManager {
     for (let i = c.g.circC.start[k]; i < c.g.circC.start[k + 1]; i++) { const s = c.g.circC.items[i] * 3; o.circles.push({ x: c.g.circ[s] + c.ox, z: c.g.circ[s + 1] + c.oz, r: c.g.circ[s + 2] }); }
     for (const l of c.lamps) if (!l.dead && l.y < .5 && Math.abs(l.x - x) < 5 && Math.abs(l.z - z) < 5) o.circles.push(l.circle ||= { x: l.x, z: l.z, r: .1, hit: (sp: number, vx: number, vz: number) => { if (sp < 4) return false; this.knock(c, l, vx, vz); return true; } });
     for (const l of c.knock) if (!l.dead && Math.abs(l.x - x) < 4 && Math.abs(l.z - z) < 4) o.circles.push(l.circle ||= { x: l.x, z: l.z, r: .55, hit: (sp: number, vx: number, vz: number) => { if (sp < 2.5) return false; if (!l.dead) this.launch(c, l, vx, vz, sp); return true; } });
-    for (const e of this.extraCircles) if (Math.hypot(e.x - x, e.z - z) < 9) o.circles.push(e); o.circles.push(...this.moving);
+    for (const e of this.extraCircles) if (Math.hypot(e.x - x, e.z - z) < 9 + e.r) o.circles.push(e); o.circles.push(...this.moving);
     return o;
   }
   private launch(c: Chunk, l: Kn, vx: number, vz: number, sp: number) {

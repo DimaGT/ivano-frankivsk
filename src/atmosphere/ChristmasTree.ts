@@ -1,8 +1,67 @@
-// Головна ялинка міста біля Ратуші
+// Дві ялинки міста за фото: 18-метрова світлова в парку ім. Шевченка та камуфляжна на Вічевому майдані.
 import * as THREE from 'three';
-import { billboards, spruce, type Props } from '../map/props';
-export function christmasTree(P: Props, x: number, z: number) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); const t = new THREE.Mesh(spruce(), P.mat.tree); t.scale.set(2.1, 2.1, 2.1); t.castShadow = true; g.add(t); const d: number[] = [];
-  for (let i = 0; i < 420; i++) { const k = i / 420, y = 2.2 + k * 14.2, r = 4.6 * (1 - k) + .2, a = i * .47; d.push(Math.cos(a) * r, y, Math.sin(a) * r, 20 + (i % 4)); } for (let i = 0; i < 26; i++) d.push(0, 17.1 + Math.sin(i) * .4, 0, 5);
-  const b = billboards(P, new Float32Array(d), P.mat.bulb); b.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 9, 0), 34); g.add(b); return g;
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { patch, terrain, TERR, TU, U } from '../scene/shared';
+import type { Props } from '../map/props';
+
+/** радіус конуса на висоті t (0 низ, 1 верх): донизу трохи розходиться дзвоном */
+const cone = (t: number) => .34 + 3.5 * (1 - t) + .55 * (1 - t) ** 5;
+const Y0 = 1.7, Y1 = 16.2;
+/** кольори, що повільно перетікають конусом: бірюза, зелень, червоне, фіолет, багато білого */
+const HUE = `vec3 hue(float a,float y){ float t=uTime*.16, n=sin(a*1.+y*.42+t*2.)+sin(a*2.-y*.31-t*3.1)*.7+sin(y*.7+t*1.7)*.6, k=fract(n*.16+t*.21)*4.; vec3 A=vec3(.05,.75,.62),B=vec3(.10,.72,.16),C=vec3(.95,.10,.12),D=vec3(.48,.16,.95); vec3 c=k<1.?mix(A,B,k):k<2.?mix(B,C,k-1.):k<3.?mix(C,D,k-2.):mix(D,A,k-3.); return c; }`;
+
+/** головна ялинка: металевий конус на ніжках, вертикальні нитки світлодіодів, жовта восьмикутна зірка */
+export function mainTree(P: Props, x: number, z: number) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const D = new THREE.Color(.03, .034, .04), parts: THREE.BufferGeometry[] = [], add = (q: THREE.BufferGeometry) => parts.push((q.index ? q.toNonIndexed() : q).deleteAttribute('uv')), rod = (a: THREE.Vector3, b: THREE.Vector3, r: number) => { const d = b.clone().sub(a), l = d.length(); add(new THREE.CylinderGeometry(r, r, l, 5, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z)); };
+  const at = (a: number, t: number, o = 0) => new THREE.Vector3(Math.cos(a) * (cone(t) - o), Y0 + (Y1 - Y0) * t, Math.sin(a) * (cone(t) - o));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; for (let k = 0; k < 5; k++) rod(at(a, [0, .08, .25, .5, .75][k], .06), at(a, [.08, .25, .5, .75, 1][k], .06), .032); if (i % 2 === 0) { rod(at(a, 0, .06), new THREE.Vector3(Math.cos(a) * 3.9, .1, Math.sin(a) * 3.9), .07); add(new THREE.BoxGeometry(.7, .32, .7).translate(Math.cos(a) * 3.9, .26, Math.sin(a) * 3.9)); } }
+  for (const [t, r] of [[0, .06], [.18, .03], [.4, .03], [.62, .03], [.82, .03], [1, .09]]) add(new THREE.TorusGeometry(cone(t) - .05, r, 5, 28).rotateX(Math.PI / 2).translate(0, Y0 + (Y1 - Y0) * t, 0)); rod(new THREE.Vector3(0, Y1 - 1, 0), new THREE.Vector3(0, Y1 + .9, 0), .06); rod(new THREE.Vector3(0, .1, 0), new THREE.Vector3(0, Y1, 0), .11);
+  const frame = new THREE.Mesh(mergeGeometries(parts)!, patch(new THREE.MeshStandardMaterial({ color: D, roughness: .6, metalness: .3 }), { key: 'xframe' })); frame.castShadow = true; g.add(frame);
+  // нитки: точки світлодіодів
+  const S = 54, N = 58, d = new Float32Array(S * N * 4); let n = 0; for (let i = 0; i < S; i++) for (let k = 0; k < N; k++) { const t = (k + (i % 2) * .5) / N, p = at(i / S * 6.2832, t); d.set([p.x, p.y, p.z, (i * 7 + k * 3) % 11 / 11], n++ * 4); }
+  const ge = new THREE.InstancedBufferGeometry(); ge.index = P.quad.index; ge.setAttribute('position', P.quad.attributes.position); ge.setAttribute('aP', new THREE.InstancedBufferAttribute(d, 4)); ge.instanceCount = n; ge.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 9, 0), 40);
+  const uni = { uTime: U.uTime, uNight: U.uNight, ...TU }, led = new THREE.Mesh(ge, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: uni,
+    vertexShader: `${TERR}attribute vec4 aP; varying vec2 q; varying vec3 c; uniform float uTime,uNight; ${HUE}
+      void main(){ q=position.xy; vec3 O=(modelMatrix*vec4(0.,0.,0.,1.)).xyz, W=(modelMatrix*vec4(aP.xyz,1.)).xyz; vec2 nr=normalize(aP.xz); float face=dot(nr,normalize(cameraPosition.xz-O.xz)); W.y+=tH(O.xz); vec4 p=viewMatrix*vec4(W,1.); float D=-p.z; p.xy+=q*(.055+D*.0015);
+      vec3 h=hue(atan(aP.z,aP.x),aP.y); float w=step(.45,fract(aP.w*3.7+floor(uTime*.5+aP.w*5.)*.37)); c=mix(h*1.7,vec3(1.,.97,.9),.10+.62*w)*(.75+.25*sin(uTime*3.+aP.w*40.))*(.35+.65*smoothstep(-.5,.4,face))*2.2/(1.+D*.012)*(.28+.72*uNight)*exp(-D*D*.000006); gl_Position=projectionMatrix*p; }`,
+    fragmentShader: 'varying vec2 q; varying vec3 c; void main(){ float r=length(q); gl_FragColor=vec4(c*(smoothstep(.5,.2,r)+.10*smoothstep(1.,.2,r)),1.); }' })); led.renderOrder = 6; g.add(led);
+  // м'яке кольорове сяйво всередині конуса
+  const pr: THREE.Vector2[] = []; for (let i = 0; i <= 10; i++) pr.push(new THREE.Vector2(cone(i / 10) - .22, Y0 + (Y1 - Y0) * i / 10));
+  const haze = new THREE.Mesh(new THREE.LatheGeometry(pr, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uni,
+    vertexShader: `${TERR}varying vec3 p0; varying float vD; void main(){ p0=position; vec3 W=(modelMatrix*vec4(position,1.)).xyz; W.y+=tH((modelMatrix*vec4(0.,0.,0.,1.)).xz); vD=distance(W,cameraPosition); gl_Position=projectionMatrix*viewMatrix*vec4(W,1.); }`,
+    fragmentShader: `uniform float uTime,uNight; varying vec3 p0; varying float vD; ${HUE} void main(){ float a=atan(p0.z,p0.x); float s=.55+.45*cos(a*${S}.); gl_FragColor=vec4(hue(a,p0.y)*(.05+.10*s)*(.06+.94*uNight)*exp(-vD*vD*.000009),1.); }` })); haze.renderOrder = 5; g.add(haze);
+  // зірка: вісім променів, чотири довші
+  const sp: number[] = []; for (const f of [1, -1]) for (let i = 0; i < 16; i++) { const R = (k: number) => k % 2 ? .34 : k % 4 ? .82 : 1.25, a = i / 16 * 6.2832, b = (i + 1) / 16 * 6.2832, A = [Math.sin(a) * R(i), Math.cos(a) * R(i), 0], B = [Math.sin(b) * R(i + 1), Math.cos(b) * R(i + 1), 0], C = [0, 0, .24 * f]; sp.push(...C, ...A, ...B); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); const star = new THREE.Mesh(sg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: uni, vertexShader: `${TERR}varying float e; void main(){ e=abs(position.z)*4.; vec3 W=(modelMatrix*vec4(position,1.)).xyz; W.y+=tH((modelMatrix*vec4(0.,0.,0.,1.)).xz); gl_Position=projectionMatrix*viewMatrix*vec4(W,1.); }`, fragmentShader: 'uniform float uNight; varying float e; void main(){ gl_FragColor=vec4(vec3(1.,.70,.10)*(.55+.45*e)*(.55+2.6*uNight),1.); }' })); star.position.y = Y1 + 1.75; g.add(star);
+  g.traverse(o => { o.frustumCulled = true; const m = (o as THREE.Mesh).geometry; if (m) m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 9, 0), 44); }); star.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 44); return g;
+}
+
+/** тканина військової ялинки: піксельний камуфляж, вишивані орнаменти синьою й білою стрічкою, дитячі малюнки по низу */
+function camo() {
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!; let s = 7; const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  g.fillStyle = '#6a5d3c'; g.fillRect(0, 0, W, H); for (const [col, n, m] of [['#4b4a2a', 150, 26], ['#7d6d48', 130, 22], ['#39331f', 90, 16], ['#5a6034', 120, 18], ['#8c7c57', 60, 10]] as [string, number, number][]) { g.fillStyle = col; for (let i = 0; i < n; i++) { let x = R() * W, y = R() * H; for (let k = 0; k < m; k++) { x += (Math.floor(R() * 3) - 1) * 6; y += (Math.floor(R() * 3) - 1) * 6; g.fillRect(Math.floor(((x + W) % W) / 6) * 6, Math.floor(y / 6) * 6, 12, 6); } } }
+  // орнамент: стрічки «ялинкою» і ромби, чотири рази по колу
+  const B = '#2f7fe0', Bd = '#1c52b4', Wt = '#eef1f6', bar = (x: number, y: number, a: number, l: number, w: number, col: string) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.fillRect(-l / 2, -w / 2, l, w); g.restore(); };
+  for (let q = 0; q < 4; q++) { const X = 128 + q * 256; for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { bar(X + e * (9 + i * 1.5), 224 + i * 17, e * -.85, 24 + i * 5, 7, i % 2 ? B : Wt); } for (const e of [-1, 1]) { bar(X + e * 24, 326, e * -.95, 58, 9, Wt); for (let k = 0; k < 4; k++) bar(X + e * (22 + k * 5), 372 - k * 4, e * -.9, 34, 8, k === 1 ? Wt : k % 2 ? Bd : B); } g.save(); g.translate(X, 200); g.rotate(Math.PI / 4); g.strokeStyle = Wt; g.lineWidth = 6; g.strokeRect(-12, -12, 24, 24); g.fillStyle = B; g.fillRect(-4, -4, 8, 8); g.restore();
+    const x = X + 128; for (let i = -3; i <= 3; i++) { const h = (4 - Math.abs(i)) * 9; g.fillStyle = Math.abs(i) > 1 ? B : Bd; g.fillRect((x + i * 9 - 4 + W) % W, 356 - h, 9, h * 2); } bar(x % W, 356, .78, 22, 6, Wt); bar(x % W, 356, -.78, 22, 6, Wt); if (x >= W) { /* шов позаду */ } }
+  // дитячі малюнки на аркушах: сонце, хата, прапор, серце, квітка, голуб
+  const pens = ['#e33b32', '#f4b41a', '#2a7fd6', '#2f9e4f', '#8b4fc0', '#1d1d1d']; for (let i = 0; i < 12; i++) { const x = 42 + i * 85.3, y = 440 + (i % 2) * 14, w = 50, h = 38; g.save(); g.translate(x, y); g.rotate((R() - .5) * .22); g.fillStyle = '#f7f5ee'; g.fillRect(-w / 2, -h / 2, w, h); g.lineWidth = 2.4; g.lineCap = 'round'; const L = (p: number[], col: string) => { g.strokeStyle = col; g.beginPath(); for (let k = 0; k < p.length; k += 2) k ? g.lineTo(p[k], p[k + 1]) : g.moveTo(p[k], p[k + 1]); g.stroke(); }, O = (a: number, b: number, r: number, col: string) => { g.fillStyle = col; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); };
+    const k = i % 6; if (k === 0) { O(-10, -5, 6, pens[1]); for (let j = 0; j < 8; j++) L([-10 + Math.cos(j * .785) * 8, -5 + Math.sin(j * .785) * 8, -10 + Math.cos(j * .785) * 12, -5 + Math.sin(j * .785) * 12], pens[1]); L([-20, 14, 20, 14], pens[3]); L([10, 14, 10, 2], pens[3]); O(10, 0, 5, pens[0]); } else if (k === 1) { g.fillStyle = pens[2]; g.fillRect(-16, -12, 32, 11); g.fillStyle = pens[1]; g.fillRect(-16, -1, 32, 11); } else if (k === 2) { L([-12, 12, -12, -2, 0, -13, 12, -2, 12, 12, -12, 12], pens[0]); L([-3, 12, -3, 3, 4, 3, 4, 12], pens[5]); L([-22, 14, 22, 14], pens[3]); } else if (k === 3) { O(-5, -4, 7, pens[0]); O(5, -4, 7, pens[0]); g.fillStyle = pens[0]; g.beginPath(); g.moveTo(-11.5, -1); g.lineTo(11.5, -1); g.lineTo(0, 13); g.fill(); } else if (k === 4) { for (let j = 0; j < 5; j++) O(Math.cos(j * 1.257) * 6, -5 + Math.sin(j * 1.257) * 6, 4, pens[4]); O(0, -5, 4, pens[1]); L([0, 1, 0, 15], pens[3]); L([0, 9, 7, 5], pens[3]); } else { L([-16, 2, -6, -4, 2, 0, 14, -8, 8, 4, 0, 8, -10, 6, -16, 2], pens[2]); L([-2, 0, 2, -12, 7, -2], pens[2]); L([14, -8, 19, -9], pens[3]); } g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+/** ялинка захисників: конус у військовій тканині, біло-сині намиста, кований тризуб */
+export function pixelTree(x: number, z: number) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); const H = 4.4, R = (t: number) => .10 + 1.42 * (1 - t) ** .92 + .12 * Math.exp(-(((t - .06) / .08) ** 2)); // t: 0 низ
+  const pr: THREE.Vector2[] = [new THREE.Vector2(1.3, .06)]; for (let i = 0; i <= 12; i++) pr.push(new THREE.Vector2(R(i / 12), .16 + H * i / 12)); const cg = new THREE.LatheGeometry(pr, 26), uv = cg.attributes.uv, ps = cg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setY(i, Math.max(0, (ps.getY(i) - .1) / (H + .06)));
+  const body = new THREE.Mesh(cg, patch(new THREE.MeshStandardMaterial({ map: camo(), roughness: .95, side: THREE.DoubleSide }), { key: 'camo' })); body.castShadow = true; g.add(body);
+  // намиста: кулі нитками, що провисають між точками на конусі
+  const beads: number[][] = [], str = (a0: number, t0: number, a1: number, t1: number, sag: number, r: number, c: number) => { const p = (k: number) => { const a = a0 + (a1 - a0) * k, t = t0 + (t1 - t0) * k - sag * 4 * k * (1 - k), q = R(Math.max(0, t)) + r * .7; return [Math.cos(a) * q, .16 + H * Math.max(.015, t), Math.sin(a) * q]; }; let L = 0, o = p(0); for (let i = 1; i <= 40; i++) { const q = p(i / 40); L += Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]); o = q; } const n = Math.round(L / (r * 2.05)); for (let i = 0; i <= n; i++) beads.push([...p(i / n), r, c]); };
+  for (let i = 0; i < 4; i++) { const a = i * 1.571 + .4; str(a, .62, a + 1.571, .62, .12, .052, 0); str(a + .5, .50, a + 2.3, .46, .26, .056, i % 2 ? 1 : 0); str(a, .44, a + 1.4, .40, .30, .056, 0); } str(0, .97, 7.2, .74, .02, .044, 2); str(1, .84, 7.8, .70, .03, .05, 1); str(2.4, .76, 8.4, .70, .03, .05, 0);
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), patch(new THREE.MeshStandardMaterial({ roughness: .45 }), { key: 'bead' }), beads.length), m = new THREE.Matrix4(), col = [0xf1f2f4, 0x141d4e, 0x7fa4d8].map(c => new THREE.Color(c)); beads.forEach((b, i) => { m.makeScale(b[3], b[3], b[3]).setPosition(b[0], b[1], b[2]); im.setMatrixAt(i, m); im.setColorAt(i, col[b[4]]); }); g.add(im);
+  // тризуб із кутого металу
+  const T = (p: number[][], r: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(q[0], q[1], 0))), 10, r, 5), q = [T([[0, 0], [.05, .14], [-.04, .28], [0, .42], [.05, .6], [0, .86]], .02), T([[0, .28], [-.16, .30], [-.21, .42], [-.2, .58], [-.28, .74]], .02), T([[0, .28], [.16, .30], [.21, .42], [.2, .58], [.28, .74]], .02), T([[0, 0], [-.05, .14], [.04, .28], [-.02, .42]], .016)];
+  const tr = new THREE.Mesh(mergeGeometries(q)!, patch(new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: .5, metalness: .5 }), { key: 'xframe' })); tr.position.y = H + .12; tr.castShadow = true; g.add(tr);
+  g.traverse(o => { const e = (o as THREE.Mesh).geometry; if (e) e.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 24); }); im.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 24); return g;
 }

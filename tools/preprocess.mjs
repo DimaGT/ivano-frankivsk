@@ -10,6 +10,7 @@ import { trafficGraph } from './traffic.mjs';
 import { MAIN, placeCentre } from './centre.mjs';
 import { placeSignals } from './signals.mjs';
 import { placePower, placeWires } from './wires.mjs';
+import { PARK, SQUARES, XMAS, PIXEL, alley, parkTrees, parkObjects } from './park.mjs';
 /** кольори справжніх фасадів за фото Wikimedia Commons (id контуру OSM -> [r, g, b, поверхи]) */ const FACADE = JSON.parse(fs.readFileSync(new URL('../data/facades.json', import.meta.url)));
 import { H, setHeights, prepBridge, project, along, len, deckOff, DS } from '../src/map/heights.ts';
 
@@ -55,8 +56,8 @@ const terrain = JSON.parse(fs.readFileSync(new URL('data/terrain.json', root)));
 const bridges = [];
 const roads = [], foots = [], areas = [], buildings = [], water = [], woods = [], treesRaw = [], rails = [], crossings = [], signals = [], parks = [];
 
-function ringsOf(rel) {
-  const parts = rel.members.filter(m => m.type === 'way' && m.geometry && (m.role === 'outer' || !m.role)).map(m => geo(m.geometry));
+function ringsOf(rel, inner = false) {
+  const parts = rel.members.filter(m => m.type === 'way' && m.geometry && (inner ? m.role === 'inner' : m.role === 'outer' || !m.role)).map(m => geo(m.geometry));
   const rings = []; const eq = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
   while (parts.length) {
     let r = parts.pop(), ok = true;
@@ -72,6 +73,8 @@ function ringsOf(rel) {
   }
   return rings;
 }
+const parkEl = raw.elements.find(e => e.id === PARK && e.type === 'way'), PK = parkEl ? geo(parkEl.geometry).slice(0, -1) : null, inP0 = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+if (PK) for (const p of SQUARES) areas.push({ p, ped: true });
 const roofs = []; const polyLen = p => { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; };
 const closed = p => p.length > 3 && Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 0.05;
 
@@ -94,6 +97,7 @@ for (const e of raw.elements) {
       if (t.area === 'yes' && closed(p)) { areas.push({ p: p.slice(0, -1), ped: t.highway === 'pedestrian' }); continue; }
       const under = t.tunnel && t.tunnel !== 'building_passage' && t.tunnel !== 'no';
       const h = HW[t.highway];
+      const pw = !h && !under && !t.bridge ? alley(e.id, t, p[p.length >> 1], PK, inP0) : 0; if (pw) { roads.push({ br: -1, p, ids: e.nodes, c: 5, w: pw, n: -1, one: 0, lanes: 0, tw: 0, pk: 1, id: e.id }); continue; } // мощена алея парку — як пішохідна вулиця: бруківка, ліхтарі, люди
       if (h) {
         if (under && h[0] > 3) continue;
         let w = h[1]; const lanes = parseInt(t.lanes) || 0;
@@ -105,7 +109,7 @@ for (const e of raw.elements) {
       } else if (FOOT[t.highway] && t.bridge && t.bridge !== 'no' && t.highway !== 'steps' && e.id !== 88299810 && polyLen(p) > 14) bridges.push({ p, w: t.highway === 'cycleway' ? 3 : 3.2, foot: 1, c: 9, n: t.name || '', id: e.id });
       else if (FOOT[t.highway] && !under && t.indoor !== 'yes' && e.id !== 88299810) foots.push({ p, w: FOOT[t.highway], park: 0 });
     }
-    else if (t.natural === 'water') { if (closed(p)) water.push({ poly: p.slice(0, -1), n: t.name, riv: t.water === 'river' }); }
+    else if (t.natural === 'water') { if (closed(p)) water.push({ poly: p.slice(0, -1), n: t.name, riv: t.water === 'river', isl: e.type === 'relation' ? ringsOf(e, true).filter(closed).map(q => q.slice(0, -1)) : [] }); }
     else if (t.waterway) { if (!t.tunnel) water.push({ line: p, w: t.waterway === 'river' ? 9 : 2.2 }); }
     else if (t.railway) rails.push({ p, w: 3, br: t.bridge && polyLen(p) > 60 ? 1 : 0 });
     else if (t.natural === 'wood' || t.landuse === 'forest' || t.leisure === 'garden') { if (closed(p)) woods.push(p.slice(0, -1)); }
@@ -310,12 +314,12 @@ for (const [key, c] of chunks) {
   const rv = near(water).filter(w => w.riv), low = near([...roads.filter(r => r.br < 0), ...foots]);
   const riv = rv.length ? op(ctDifference, op(ctIntersection, clean(op(ctUnion, rv.map(w => orient(I(w.poly))))), rect), buf(low, 2.5)).filter(p => Math.abs(Clipper.Area(p)) > 60 * S * S) : [];
   const ws = near(water).filter(w => !w.riv && !(w.line && w.w > 5 && rv.length)), iceRaw = [...ws.filter(w => w.poly).map(w => orient(I(w.poly))), ...buf(ws.filter(w => w.line).map(w => ({ p: w.line, w: w.w })))];
-  let ice = op(ctDifference, op(ctIntersection, clean(op(ctUnion, iceRaw)), rect), [...road, ...ped, ...side, ...riv]);
+  let ice = op(ctDifference, op(ctIntersection, clean(op(ctUnion, iceRaw)), rect), [...road, ...ped, ...side, ...riv, ...ws.flatMap(w => w.isl || []).map(p => orient(I(p)))]); // острови — суходіл
   const ex = (a, b) => JS.PolyTreeToExPolygons(op(ctDifference, a, b, true)).map(e => [e.outer, ...e.holes].map(r => r.flatMap(q => [q.X - x0 * S, q.Y - z0 * S]))).filter(e => e[0].length > 5);
   c.road = ex(road, []); c.ped = ex(ped, []); c.side = ex(side, []); c.ice = ex(ice, []); c.riv = ex(riv, []); c.ground = ex(rect, [...road, ...ped, ...side, ...ice, ...riv]);
   c.iceT = ice;
 }
-const isIce = (x, z) => { for (const w of water) if (w.poly && x > w.bb[0] && x < w.bb[2] && z > w.bb[1] && z < w.bb[3] && inPoly(x, z, w.poly)) return true; return false; };
+const isIce = (x, z) => { for (const w of water) if (w.poly && x > w.bb[0] && x < w.bb[2] && z > w.bb[1] && z < w.bb[3] && inPoly(x, z, w.poly) && !w.isl?.some(p => inPoly(x, z, p))) return true; return false; };
 
 // ---------- осьові лінії для фізики/мініМапи ----------
 for (const [key, c] of chunks) {
@@ -336,15 +340,15 @@ const lampOK = (x, z, m) => { if (!inBounds(x, z)) return false; if (roadGap(x, 
 const putLamp = (x, z, dx, dz, k, y = 0) => { const l = [x, z, dx, dz, k, y]; lg.add(x, z, x, z, l); C(x, z).lamps.push(l); nl++; };
 for (const r of [...roads].sort((a, b) => (b.pr - a.pr) || a.c - b.c)) {
   if (r.c === 4) continue;
-  const step = r.pr ? 21 : r.c <= 1 ? 27 : r.c === 5 ? 24 : 34, T = r.L[r.L.length - 1]; let side = 1;
+  const step = r.pk ? (r.w > 5 ? 20 : 27) : r.pr ? 21 : r.c <= 1 ? 27 : r.c === 5 ? 24 : 34, T = r.L[r.L.length - 1]; let side = 1;
   for (let s = step / 2; s < T; s += step) {
     const a = at(r, s), b = at(r, Math.min(T, s + 0.5)), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
     if (!r.one || r.c > 1) side = -side;
-    const both = r.pr || (r.w > 11 && !r.one);
+    const both = r.pr || (r.w > 11 && !r.one) || r.pk && r.w > 5;
     for (const sd of both ? [1, -1] : [side]) {
       if (r.br >= 0) { const b = brOut[r.br], o = r.w / 2 + b.sw - .3, x = a[0] + nx * o * sd, z = a[1] + nz * o * sd; if (inBounds(x, z) && ![...lg.near(x, z, 14)].some(l => Math.hypot(l[0] - x, l[1] - z) < 14) && !brOut.some(q => q !== b && !q.foot && (() => { const e = project(q, x, z); return !e.out && Math.abs(e.lat) < q.w / 2 + .5; })())) { const q = project(b, x, z); putLamp(x, z, -nx * sd, -nz * sd, 0, Math.max(0, b.a[Math.round(q.s / len(b) * (b.a.length - 1))] - H(x, z)) + .1); } continue; }
       const off = r.w / 2 + 1.0, x = a[0] + nx * off * sd, z = a[1] + nz * off * sd;
-      if (lampOK(x, z, step * 0.6)) putLamp(x, z, -nx * sd, -nz * sd, r.pr || r.c === 5 ? 1 : 0);
+      if (lampOK(x, z, step * 0.6)) putLamp(x, z, -nx * sd, -nz * sd, r.pk ? 3 : r.pr || r.c === 5 ? 1 : 0);
     }
   }
 }
@@ -363,10 +367,12 @@ const tree = (x, z, k, m) => {
   if (!inBounds(x, z) || roadGap(x, z) < 1.1 || bldGap(x, z) < 1.8 || inBuilding(x, z) || isIce(x, z)) return;
   for (const t of tg.near(x, z, m)) if (Math.hypot(t[0] - x, t[1] - z) < m) return;
   for (const l of lg.near(x, z, 2)) if (Math.hypot(l[0] - x, l[1] - z) < 2) return;
-  const t = [x, z, k, 0.75 + rnd() * 0.55]; tg.add(x, z, x, z, t); C(x, z).trees.push(t); nt++;
+  if (k === 1 && Math.hypot(x + 52, z + 17) < 130) k = 0; // біля Ратуші хвойних немає
+  const t = [x, z, k, 0.75 + rnd() * 0.55]; tg.add(x, z, x, z, t); C(x, z).trees.push(t); nt++; return true;
 };
-for (const [x, z] of treesRaw) tree(x, z, rnd() < .12 ? 1 : 0, 2.5);
-for (const p of [...woods, ...parks]) { const b = bbox(p), A = Math.abs(area(p)), n = Math.min(260, A / 95); for (let i = 0; i < n * 1.6; i++) { const x = b[0] + rnd() * (b[2] - b[0]), z = b[1] + rnd() * (b[3] - b[1]); if (inPoly(x, z, p)) tree(x, z, rnd() < .22 ? 1 : 0, 5.5); } }
+if (PK) parkTrees({ park: PK, woods, alleys: roads.filter(r => r.pk), inPoly, bbox, area, tree });
+for (const [x, z] of treesRaw) if (!(PK && inPoly(x, z, PK))) tree(x, z, rnd() < .12 ? 1 : 0, 2.5);
+for (const p of [...woods, ...parks]) { const b = bbox(p), A = Math.abs(area(p)), n = Math.min(260, A / 95); for (let i = 0; i < n * 1.6; i++) { const x = b[0] + rnd() * (b[2] - b[0]), z = b[1] + rnd() * (b[3] - b[1]); if (inPoly(x, z, p) && !(PK && inPoly(x, z, PK))) tree(x, z, rnd() < .22 ? 1 : 0, 5.5); } }
 for (const r of roads) { if (r.c > 3 || r.c === 0 && r.one) continue; const T = r.L[r.L.length - 1]; for (let s = 6; s < T; s += 13) for (const sd of [1, -1]) { if (rnd() < .45) continue; const a = at(r, s + rnd() * 3), b = at(r, Math.min(T, s + 4)), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .1) continue; const o = (r.w / 2 + 2.9 + rnd() * .8) * sd; tree(a[0] - (b[1] - a[1]) / L * o, a[1] + (b[0] - a[0]) / L * o, 0, 7); } }
 
 // ---------- припарковані авто у дворах і на узбіччях ----------
@@ -425,6 +431,7 @@ for (const [u, v] of [[-31, -13], [-31, 12], [-34, -18], [-34, 17]]) { const a =
 for (const b of outB) if (b.ps?.ps.sg) { // напис на стіні, що дивиться на найближчу вулицю
   const [t, pal, w, h, y] = b.ps.ps.sg; let best = null; b.p.forEach((q, i) => { const a = b.p[(i + b.p.length - 1) % b.p.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < w * .8) return; const mx = (a[0] + q[0]) / 2, mz = (a[1] + q[1]) / 2, nx = (q[1] - a[1]) / L, nz = -(q[0] - a[0]) / L; let g = 99; for (let d = 2; d < 60; d += 4) { const e = roadGap(mx + nx * d, mz + nz * d, 26); if (e < 3) { g = d; break; } } if (inBuilding(mx + nx * 3, mz + nz * 3)) return; const s = g - Math.min(L, 40) * .5; if (!best || s < best.s) best = { s, x: mx + nx * .35, z: mz + nz * .35, a: Math.atan2(nx, nz), L }; }); if (best) { signs.s.push([best.x, best.z, best.a, y, Math.min(w, best.L - .4), h, t, palIndex(pal), 0]); if (b.ps.ps.t === 'm' || b.ps.ps.cl) { const k = 1.35 / .35, dx = best.x + Math.sin(best.a) * (k - 1) * .35 - b.ps.x, dz = best.z + Math.cos(best.a) * (k - 1) * .35 - b.ps.z, c = Math.cos(b.ps.a), s = Math.sin(b.ps.a); signs.s.at(-1)[0] += Math.sin(best.a) * 1; signs.s.at(-1)[1] += Math.cos(best.a) * 1; b.ps = { ...b.ps, ps: { ...b.ps.ps, fr: [+(dx * c + dz * s).toFixed(2), +(-dx * s + dz * c).toFixed(2)] } }; } } }
 const objs = placeObjects(JSON.parse(fs.readFileSync(new URL('data/poi_all.json', root))).elements, { center, inBounds, inBuilding, roadGap, bldGap, rg, put, roofs, pal: palIndex, sign: s => signs.s.push(s), onDeck: (x, z) => brOut.some(b => { const q = project(b, x, z); return !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 1; }) });
+if (PK) parkObjects({ C, put, water, roadGap, footGap, clr: objs.clr, marks: objs.marks, inPoly, park: PK, area, tree });
 const onDeck = (x, z) => brOut.some(b => { const q = project(b, x, z); return !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 1; }), towers = []; for (const c of chunks.values()) for (const e of c.ex || []) if (e[3] === 28) towers.push(e);
 const fen = placeFences(JSON.parse(fs.readFileSync(new URL('data/geo_extra.json', root))).elements, { X, Z, C, inBounds, inBuilding, roadGap, bldGap, onDeck, under: onDeck, put, towers, lampOK, putLamp, foot: (x, z) => footGap(x, z) < .4,
   near: (x, z) => { let b = null; for (const s of rg.near(x, z, 14)) { const d = segD(x, z, s) - s.r.w / 2; if (!b || d < b.d) { const dx = s.x1 - s.x0, dz = s.z1 - s.z0, L = Math.hypot(dx, dz) || 1, sd = Math.sign((x - s.x0) * -dz + (z - s.z0) * dx) || 1; b = { d, v: [dz / L * sd, -dx / L * sd, d] }; } } return b ? b.v : [1, 0, 9]; },
@@ -481,8 +488,8 @@ for (const [id, n, D, front] of VIEW) {
     const sc = vis * 6 + c * 4 - Math.abs(d - D * 1.35) / 30 - trees * .12 - (r.c === 4 ? 1 : 0); if (sc > bs) { bs = sc; best = [n, +a[0].toFixed(1), +a[1].toFixed(1), +Math.atan2(ux, uz).toFixed(3)]; best.d = d | 0; best.vis = vis.toFixed(2); } } }
   if (best) { spotsOut.push([...best]); console.log('старт', best); }
 }
-places.push(...objs.marks);
+places.push(...objs.marks); if (PK) spotsOut.push(['Ялинка в парку', -1129.5, 1181.8, -.734]);
 fs.writeFileSync(new URL('signs.json', dir), JSON.stringify({ pal: signs.pal, s: signs.s.map(s => [+s[0].toFixed(2), +s[1].toFixed(2), +s[2].toFixed(3), +s[3].toFixed(2), +s[4].toFixed(2), s[5], s[6], s[7], s[8]]) }));
 fs.writeFileSync(new URL('traffic.json', dir), JSON.stringify(trafficGraph(roads, signals, MIN, MAX)));
-fs.writeFileSync(new URL('index.json', dir), JSON.stringify({ size: CH, chunks: list, names, map, water: wmap, min: MIN, max: MAX, places, shops: shops.map(s => [s[0], Math.round(s[1]), Math.round(s[2])]), spots: spotsOut, terrain, bridges: brOut.map(({ L, bb, ...b }) => b) }));
+fs.writeFileSync(new URL('index.json', dir), JSON.stringify({ size: CH, chunks: list, names, map, water: wmap, min: MIN, max: MAX, places, xmas: { main: XMAS, pixel: PIXEL }, shops: shops.map(s => [s[0], Math.round(s[1]), Math.round(s[2])]), spots: spotsOut, terrain, bridges: brOut.map(({ L, bb, ...b }) => b) }));
 console.log({ chunks: list.length, MB: (total / 1e6).toFixed(1), buildings: outB.length, ribbons, lamps: nl, trees: nt, cars: nc, cross: zg.length, spots });

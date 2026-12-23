@@ -18,6 +18,7 @@ npm run build     # статична збірка в dist/ (потрібен б�
 
 - `tools/passports.mjs`: церкви, університети, ТЦ. Один рядок на будівлю, ключ — id контуру в OSM.
 - `tools/business.mjs`: вивіски закладів. `tools/objects.mjs`: заправки, зупинки, пам'ятники. `tools/fences.mjs`: паркани, парковки, потяги.
+- `tools/park.mjs`: парк Шевченка й місця двох ялинок. Самі ялинки — `src/atmosphere/ChristmasTree.ts`.
 - `tools/centre.mjs`: головні вулиці центру — дерева, ліхтарі, огородження, клумби. Деталі фасадів цих вулиць: `src/map/centre.ts`.
 - `data/facades.json`: кольори фасадів звичайних будинків, визначені за фото Wikimedia Commons з адресою в назві.
 

@@ -19,6 +19,7 @@ function body() {
 }
 
 export class People {
+  /** місця, де люди збираються колом: ялинки. r — внутрішній радіус, w — ширина кільця, k — частка тих, хто там стоїть */ hubs: { x: number; z: number; r: number; w: number; k: number }[] = [];
   root = new THREE.Group(); max = 0; /** скільки глядачів поруч */ crowd = 0; private men: Man[] = []; private ways: Way[] = []; private grid = new Map<string, number[]>(); private node: number[][] = []; private im: THREE.InstancedMesh; private st: THREE.InstancedBufferAttribute; private t = 0; private v = new THREE.Vector3();
   constructor(private city: ChunkManager) {
     const g = body(); this.st = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.st.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aS', this.st);
@@ -43,6 +44,10 @@ export class People {
   /** чи вільно в точці: стіни будинків і стовпи */
   private free(x: number, z: number) { const o = this.city.obstacles(x, z); for (let i = 0; i < o.nSeg; i++) { const k = i * 4, a = o.segs[k], b = o.segs[k + 1], dx = o.segs[k + 2] - a, dz = o.segs[k + 3] - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); if ((a + dx * t - x) ** 2 + (b + dz * t - z) ** 2 < .2) return false; } for (const q of o.circles) if ((q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + .3) ** 2) return false; return true; }
   private spawn(px: number, pz: number, cam: THREE.Camera, first: boolean) {
+    for (const h of this.hubs) if (Math.hypot(h.x - px, h.z - pz) < 80 && Math.random() < h.k) { // стоять біля ялинки, дивляться на неї
+      const a = Math.random() * 6.283, r = h.r + Math.random() ** 1.4 * h.w, x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r, i = this.near(x, z).find(q => this.ways[q].ped); if (i === undefined || Math.hypot(x - px, z - pz) < 7 || !this.free(x, z) || this.men.some(m => (m.x - x) ** 2 + (m.z - z) ** 2 < .5)) return; if (!first) { this.v.set(x, cam.position.y, z).project(cam); if (Math.abs(this.v.x) < 1.1 && this.v.z < 1) return; }
+      const seed = Math.random(); this.men.push({ w: this.ways[i], d: 1, side: 1, o: 1, s: this.ways[i].L.at(-1)! / 2, x, z, h: Math.atan2(h.x - x, h.z - z) + (Math.random() - .5) * .9, v: 0, vs: 1.2, ph: Math.random() * 6, amp: 0, up: 0, idle: 1e3, run: 0, fx: 0, fz: 0, seed, sc: seed < .28 ? .62 + seed * .4 : .92 + Math.random() * .13, tick: 0, dead: false }); return;
+    }
     const a = Math.random() * 6.283, R = first ? 9 + Math.random() * 85 : 45 + Math.random() * 50, X = px + Math.cos(a) * R, Z = pz + Math.sin(a) * R, g = this.grid.get(Math.floor(X / 50) + '_' + Math.floor(Z / 50)); if (!g) return; if (Math.hypot(X, Z - 150) > 900 && Math.random() < .6) return; // на околицях людей менше
     const pd = g.filter(i => this.ways[i].ped), l = pd.length && Math.random() < .75 ? pd : g, w = this.ways[l[Math.random() * l.length | 0]], T = w.L.at(-1)!, seed = Math.random(), m: Man = { w, d: Math.random() < .5 ? 1 : -1, side: Math.random() < .5 ? 1 : -1, o: w.ped ? .4 + Math.random() * 2.1 : (Math.random() - .5) * 1.3, s: Math.random() * T, x: 0, z: 0, h: 0, v: 0, vs: 1.05 + Math.random() * .55, ph: Math.random() * 6, amp: 0, up: 0, idle: Math.random() < (w.ped ? .22 : .08) ? 1e3 : 0, run: 0, fx: 0, fz: 0, seed, sc: seed < .1 ? .72 : .92 + Math.random() * .13, tick: Math.random(), dead: false };
     [m.x, m.z] = this.spot(m, m.s); const D = Math.hypot(m.x - px, m.z - pz); if (D < 7 || D > 98) return; if (!first && D < 75) { this.v.set(m.x, cam.position.y, m.z).project(cam); if (Math.abs(this.v.x) < 1.1 && this.v.z < 1) return; } if (!this.free(m.x, m.z)) return; const [, , dx, dz] = this.at(w, m.s); m.h = m.idle ? Math.random() * 6.28 : Math.atan2(dx * m.d, dz * m.d); this.men.push(m);

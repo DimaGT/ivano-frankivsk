@@ -16,7 +16,7 @@ import { CameraFollow } from './car/CameraFollow';
 import { CarModel, PAINTS } from './car/CarModel';
 import { Snow } from './atmosphere/Snow';
 import { Spray, TireTrails } from './atmosphere/TireTrails';
-import { christmasTree } from './atmosphere/ChristmasTree';
+import { mainTree, pixelTree } from './atmosphere/ChristmasTree';
 import { GameAudio } from './audio/Audio';
 import { Controls } from './ui/Controls';
 import { HUD } from './ui/HUD';
@@ -49,9 +49,10 @@ async function boot() {
   const moon = new THREE.DirectionalLight(0x8fa6ea, .62); scene.add(moon, moon.target); moon.shadow.bias = -.0012; moon.shadow.normalBias = .1; const sc = moon.shadow.camera; sc.left = sc.bottom = -95; sc.right = sc.top = 95; sc.near = 10; sc.far = 420; sc.layers.enable(1);
   const tod = new TimeOfDay(r, scene, sky, hemi, moon), setTime = (i: number, fast = false) => { store.set('time', String(i)); tod.set(i === 4 ? TimeOfDay.now() : i, fast); document.querySelectorAll('#tod button').forEach((b, k) => b.classList.toggle('on', k === i)); }; [...TIMES.map(t => t.n), 'Як зараз'].forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => setTime(i); $('#tod').append(b); });
   const lampMap = new LampMap(), refl = new Reflection(), city = new ChunkManager(index, lampMap); scene.add(city.root); fetch('./city/signs.json').then(r => r.json()).then(d => city.setSigns(r, d, controls.touch)).catch(e => console.warn('вивіски', e));
-  const tree = { x: -78, z: 36, r: 1.2 }; scene.add(christmasTree(city.props, tree.x, tree.z)); city.extraCircles.push(tree);
+  // дві ялинки міста: світлова в парку ім. Шевченка й камуфляжна на Вічевому майдані (місця — tools/park.mjs)
+  const xmas = [[index.xmas?.main || [-1177.5, 1246.8], 4.5, [30, .78, .82, .86], 620], [index.xmas?.pixel || [-204, 262], 1.6, [11, .8, .62, .44], 220]].map(([p, r, l, far], i) => { const [x, z] = p as [number, number], o = i ? pixelTree(x, z) : mainTree(city.props, x, z); scene.add(o); city.extraCircles.push({ x, z, r: r as number, l: l as [number, number, number, number] }); return { o, x, z, far: far as number }; });
   const car = new Car(scene, model), follow = new CameraFollow(cam), snow = new Snow(), trails = new TireTrails(), spray = new Spray(); scene.add(snow.mesh, trails.mesh, spray.mesh);
-  const traffic = new Traffic(city); scene.add(traffic.root); const people = new People(city); scene.add(people.root); traffic.load().then(() => people.load(traffic.raw as any)).catch(e => console.warn('трафік', e)); traffic.onHorn = (d, big) => audio.horn(d, big); traffic.onPass = v => audio.whoosh(v);
+  const traffic = new Traffic(city); scene.add(traffic.root); const people = new People(city); scene.add(people.root); people.hubs = xmas.map((t, i) => ({ x: t.x, z: t.z, r: i ? 2.6 : 6.2, w: i ? 2.5 : 7, k: i ? .12 : .5 })); traffic.load().then(() => people.load(traffic.raw as any)).catch(e => console.warn('трафік', e)); traffic.onHorn = (d, big) => audio.horn(d, big); traffic.onPass = v => audio.whoosh(v);
   const controls = new Controls(document.body), hud = new HUD(index), score = new Score(); document.body.classList.toggle('touch', controls.touch);
   let drWait = 5, drTry = 0, post = null as unknown as Post, q = 'high' as Q, playing = false, spot = 0, paint = 0, hit = 0, ready = false, wantSpawn: [number, number, string] | null = null;
 
@@ -112,7 +113,7 @@ async function boot() {
     if (ready) { acc += dt; let n = 0; while (acc >= STEP && n++ < 4) { physics(); acc -= STEP; } if (acc > STEP) acc = 0; }
     if (warm < 2) return; car.render(acc / STEP, dt); traffic.render(acc / STEP, cam.position); quests.render(cam.position); if (ready) { people.update(dt, p, cam, car.y); score.crowd = people.crowd; } if (!playing) { idleT += dt; follow.orbit = 2.55 + Math.sin(idleT * .12) * .5; } follow.update(car, dt, blocked, playing && controls.lookBack);
     if (!playing) { const h = car.group.rotation.y + follow.orbit, P = car.group.position; cam.position.set(P.x - Math.sin(h) * 6.6, 1.25 + P.y, P.z - Math.cos(h) * 6.6); cam.lookAt(P.x + Math.cos(h) * (innerWidth > 800 ? 1.9 : 0), .85 + P.y, P.z - Math.sin(h) * (innerWidth > 800 ? 1.9 : 0)); }
-    if (G.__cam) G.__cam(cam, car); cam.updateMatrixWorld(); sky.mesh.position.copy(cam.position);
+    if (G.__cam) G.__cam(cam, car); for (const t of xmas) t.o.visible = Math.hypot(t.x - cam.position.x, t.z - cam.position.z) < t.far; cam.updateMatrixWorld(); sky.mesh.position.copy(cam.position);
     if (ready && audio.update(p, car.surfs[2].kind, dt)) spray.flame(car); spray.update(car, dt); snow.update(dt, cam.position, car.group.position, car.group.rotation.y);
     lampMap.update(r, cam.position.x, cam.position.z, a => city.lights(a));
     { const t = 190 / QUALITY.high.shadow * 4, f = car.group.position, sx = Math.round((f.x + Math.sin(p.heading) * 30) / t) * t, sz = Math.round((f.z + Math.cos(p.heading) * 30) / t) * t; moon.target.position.set(sx, 0, sz); moon.position.copy(moon.target.position).addScaledVector(md, 210); }
