@@ -1,0 +1,3183 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-23T03:19:05Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 1823218465,
+  "lat": 48.9257299,
+  "lon": 24.7223237,
+  "tags": {
+    "brand": "Сім23",
+    "brand:wikidata": "Q107167415",
+    "name": "Сім23",
+    "name:uk": "Сім23",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 2685061071,
+  "lat": 48.9283202,
+  "lon": 24.6811717,
+  "tags": {
+    "man_made": "tower",
+    "source": "Bing (0.50; -2.01)"
+  }
+},
+{
+  "type": "node",
+  "id": 3511397866,
+  "lat": 48.9177268,
+  "lon": 24.7268470,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "observation"
+  }
+},
+{
+  "type": "node",
+  "id": 3520679698,
+  "lat": 48.9288725,
+  "lon": 24.7225054,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "lighting"
+  }
+},
+{
+  "type": "node",
+  "id": 3521576307,
+  "lat": 48.9179004,
+  "lon": 24.7201379,
+  "tags": {
+    "amenity": "university",
+    "contact:website": "https://pedagogical.pnu.edu.ua/",
+    "department": "Педагогічний інститут",
+    "education": "university",
+    "name": "Педагогічний факультет ПНУ імені Василя Стефаника",
+    "name:uk": "Педагогічний факультет ПНУ імені Василя Стефаника",
+    "operator": "Прикарпатський національний університет імені Василя Стефаника"
+  }
+},
+{
+  "type": "node",
+  "id": 3914085634,
+  "lat": 48.9135333,
+  "lon": 24.7172153,
+  "tags": {
+    "brand": "Рукавичка",
+    "brand:en": "Rukavychka",
+    "brand:uk": "Рукавичка",
+    "brand:wikidata": "Q20092568",
+    "name": "Рукавичка",
+    "name:en": "Rukavychka",
+    "name:uk": "Рукавичка",
+    "opening_hours": "Mo-Sa 08:00-23:00; Su 08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4173364783,
+  "lat": 48.9120858,
+  "lon": 24.6988341,
+  "tags": {
+    "brand": "Рукавичка",
+    "brand:en": "Rukavychka",
+    "brand:wikidata": "Q20092568",
+    "name": "Рукавичка",
+    "name:en": "Rukavychka",
+    "name:uk": "Рукавичка",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4228933592,
+  "lat": 48.9317465,
+  "lon": 24.7392807,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "07:00-22:00",
+    "operator": "АТБ",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "limited",
+    "wheelchair:description": "крутий пандус. зважайте на ширину між колесами"
+  }
+},
+{
+  "type": "node",
+  "id": 4228968781,
+  "lat": 48.9242205,
+  "lon": 24.7360548,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "24/7",
+    "operator": "АТБ",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4297811300,
+  "lat": 48.9440521,
+  "lon": 24.6955974,
+  "tags": {
+    "addr:postcode": "76008",
+    "name": "Тайстра",
+    "name:uk": "Тайстра",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4298814294,
+  "lat": 48.9403337,
+  "lon": 24.6886677,
+  "tags": {
+    "brand": "Рукавичка",
+    "brand:en": "Rukavychka",
+    "brand:uk": "Рукавичка",
+    "brand:wikidata": "Q20092568",
+    "name": "Рукавичка",
+    "name:en": "Rukavychka",
+    "name:uk": "Рукавичка",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4299949164,
+  "lat": 48.9178383,
+  "lon": 24.7168944,
+  "tags": {
+    "name": "Делікатес",
+    "name:uk": "Делікатес",
+    "opening_hours": "08:00-23:00",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "shop": "supermarket",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4301391492,
+  "lat": 48.9254292,
+  "lon": 24.7105744,
+  "tags": {
+    "brand": "Сільпо",
+    "brand:en": "Silpo",
+    "brand:uk": "Сільпо",
+    "brand:wikidata": "Q4419434",
+    "brand:wikipedia": "uk:Сільпо (торговельна мережа)",
+    "contact:email": "program@silpo.ua",
+    "contact:facebook": "https://www.facebook.com/silpo",
+    "contact:instagram": "https://www.instagram.com/silpoua/",
+    "contact:telegram": "https://t.me/silposilpo",
+    "contact:viber": "https://invite.viber.com/?g2=AQAt15SGGIlJkUpcckQJ1mAV5nsCAESEJ6JHLm0UCKWWPGQtSUDjRrHVW8Lmj4Xd&lang=uk",
+    "contact:website": "https://silpo.ua",
+    "description": "Підвальне приміщення. Спуск ескалатором.",
+    "level": "-1",
+    "name": "Сільпо",
+    "name:en": "Silpo",
+    "name:uk": "Сільпо",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "phone:UA": "0 800 301 707",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4375142790,
+  "lat": 48.9370922,
+  "lon": 24.7078743,
+  "tags": {
+    "name": "Дивоцін",
+    "name:uk": "Дивоцін",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4448405135,
+  "lat": 48.9377590,
+  "lon": 24.7361577,
+  "tags": {
+    "name": "Вам",
+    "name:uk": "Вам",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "limited",
+    "wheelchair:description": "пандус дещо крутий"
+  }
+},
+{
+  "type": "node",
+  "id": 4448405137,
+  "lat": 48.9401240,
+  "lon": 24.6947940,
+  "tags": {
+    "name": "Колібріс",
+    "name:uk": "Колібріс",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4448405138,
+  "lat": 48.9468505,
+  "lon": 24.7021492,
+  "tags": {
+    "addr:housenumber": "13",
+    "addr:street": "Тролейбусна вулиця",
+    "name": "Torba",
+    "name:uk": "Торба",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4448405141,
+  "lat": 48.9392832,
+  "lon": 24.7393812,
+  "tags": {
+    "name": "ПАККО",
+    "name:uk": "ПАККО",
+    "opening_hours": "08:00-23:00",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "shop": "supermarket",
+    "toilets:wheelchair": "no",
+    "wheelchair": "yes",
+    "wheelchair:description": "туалет тільки для персоналу"
+  }
+},
+{
+  "type": "node",
+  "id": 4448405142,
+  "lat": 48.9353369,
+  "lon": 24.7012527,
+  "tags": {
+    "addr:housenumber": "6-А",
+    "addr:street": "набережна Василя Стефаника",
+    "air_conditioning": "yes",
+    "brand": "Рукавичка",
+    "brand:en": "Rukavychka",
+    "brand:wikidata": "Q20092568",
+    "brand:wikipedia": "uk:Рукавичка (торгова мережа)",
+    "name": "Рукавичка",
+    "name:en": "Rukavychka",
+    "name:uk": "Рукавичка",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "payment:cash": "yes",
+    "payment:coins": "yes",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "shop": "supermarket",
+    "wheelchair": "limited",
+    "wheelchair:description": "дуже крутий пандус"
+  }
+},
+{
+  "type": "node",
+  "id": 4448405147,
+  "lat": 48.9438288,
+  "lon": 24.7038197,
+  "tags": {
+    "name": "Тайстра",
+    "name:uk": "Тайстра",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 4454923989,
+  "lat": 48.9232406,
+  "lon": 24.7104099,
+  "tags": {
+    "name": "Галерея Н",
+    "name:uk": "Галерея Н",
+    "shop": "mall",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 4463602267,
+  "lat": 48.9307886,
+  "lon": 24.7374056,
+  "tags": {
+    "name": "Едельвейс",
+    "name:uk": "Едельвейс",
+    "opening_hours": "08:00-22:00; Mo 09:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4471936649,
+  "lat": 48.9247820,
+  "lon": 24.7425662,
+  "tags": {
+    "brand": "Близенько",
+    "brand:wikidata": "Q117670418",
+    "name": "Близенько",
+    "name:uk": "Близенько",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4479054589,
+  "lat": 48.9126136,
+  "lon": 24.7096442,
+  "tags": {
+    "brand:wikidata": "Q107167415",
+    "name": "Сім23",
+    "name:uk": "Сім23",
+    "shop": "supermarket",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4489982790,
+  "lat": 48.9269937,
+  "lon": 24.7089854,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "check_date": "2026-08-19",
+    "check_date:opening_hours": "2026-08-19",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "Mo-Su 05:00-23:56",
+    "operator": "АТБ",
+    "payment:mastercard": "yes",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk"
+  }
+},
+{
+  "type": "node",
+  "id": 4494639627,
+  "lat": 48.9026443,
+  "lon": 24.6883862,
+  "tags": {
+    "addr:housenumber": "21-Б",
+    "addr:street": "вулиця Олександра Довженка",
+    "name": "Економ",
+    "name:uk": "Економ",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4494639636,
+  "lat": 48.9077192,
+  "lon": 24.6863034,
+  "tags": {
+    "brand": "АТБ-маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "07:00-23:00",
+    "operator": "АТБ",
+    "ref": "1205",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4506176446,
+  "lat": 48.9232866,
+  "lon": 24.7381854,
+  "tags": {
+    "name": "Дарницький",
+    "name:uk": "Дарницький",
+    "opening_hours": "08:00-22:00",
+    "operator": "продукти",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4515112943,
+  "lat": 48.9425920,
+  "lon": 24.7294542,
+  "tags": {
+    "check_date": "2026-08-17",
+    "check_date:opening_hours": "2026-08-17",
+    "name": "АТБ маркет",
+    "name:uk": "Торба",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4539975334,
+  "lat": 48.9210364,
+  "lon": 24.7374733,
+  "tags": {
+    "name": "Діоніс",
+    "name:uk": "Діоніс",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "limited",
+    "wheelchair:description": "пандус дещо крутий"
+  }
+},
+{
+  "type": "node",
+  "id": 4557489121,
+  "lat": 48.9423069,
+  "lon": 24.6959775,
+  "tags": {
+    "name": "Тайстра",
+    "name:uk": "Тайстра",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4557489165,
+  "lat": 48.9431409,
+  "lon": 24.6991572,
+  "tags": {
+    "addr:housenumber": "100-Б",
+    "addr:street": "Галицька вулиця",
+    "name": "Пасічна",
+    "name:uk": "Пасічна",
+    "shop": "mall",
+    "wheelchair": "limited",
+    "wheelchair:description": "перший поверх безбар'єрний, інші - ні"
+  }
+},
+{
+  "type": "node",
+  "id": 4557489174,
+  "lat": 48.9413357,
+  "lon": 24.6982743,
+  "tags": {
+    "name": "Торговиця",
+    "name:uk": "Торговиця",
+    "opening_hours": "08:00-21:00",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "shop": "supermarket",
+    "wheelchair": "limited",
+    "wheelchair:description": "крутий пандус"
+  }
+},
+{
+  "type": "node",
+  "id": 4597423991,
+  "lat": 48.9186664,
+  "lon": 24.7138769,
+  "tags": {
+    "brand": "Eurospar",
+    "brand:en": "Eurospar",
+    "brand:wikidata": "Q12309283",
+    "brand:wikipedia": "uk:Вопак",
+    "name": "Eurospar",
+    "name:en": "Eurospar",
+    "name:uk": "Eurospar",
+    "opening_hours": "08:00-22:00",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4735680904,
+  "lat": 48.9172842,
+  "lon": 24.7002518,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "level": "0",
+    "name": "АТБ",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ",
+    "name:uk": "АТБ",
+    "opening_hours": "08:00-22:00",
+    "ref": "324",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes",
+    "wheelchair:description": "ліфт"
+  }
+},
+{
+  "type": "node",
+  "id": 4827357523,
+  "lat": 48.9267931,
+  "lon": 24.6878877,
+  "tags": {
+    "amenity": "university",
+    "name": "Україна",
+    "name:uk": "Україна",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4827806580,
+  "lat": 48.9343546,
+  "lon": 24.7223161,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 4944742246,
+  "lat": 48.9133329,
+  "lon": 24.7129525,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 4944742250,
+  "lat": 48.9248300,
+  "lon": 24.7220459,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 4944742260,
+  "lat": 48.9260927,
+  "lon": 24.7100396,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 4944742261,
+  "lat": 48.9299361,
+  "lon": 24.7122746,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 5072303812,
+  "lat": 48.9196255,
+  "lon": 24.7057689,
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "node",
+  "id": 5257981591,
+  "lat": 48.9342323,
+  "lon": 24.7434903,
+  "tags": {
+    "brand": "АТБ-маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "24/7",
+    "operator": "АТБ",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5463005724,
+  "lat": 48.9226214,
+  "lon": 24.7014219,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "level": "-1",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "05:00-23:56",
+    "operator": "АТБ",
+    "payment:cards": "yes",
+    "ref": "1153",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes",
+    "wheelchair:description": "ліфт"
+  }
+},
+{
+  "type": "node",
+  "id": 5519487971,
+  "lat": 48.9163077,
+  "lon": 24.7129163,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "24/7",
+    "operator": "АТБ",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5698419091,
+  "lat": 48.9294374,
+  "lon": 24.6904877,
+  "tags": {
+    "addr:housenumber": "32",
+    "addr:street": "набережна Василя Стефаника",
+    "brand": "АТБ-маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-маркет",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:uk": "АТБ-Маркет",
+    "not:brand:wikidata": "Q4054103",
+    "opening_hours": "24/7",
+    "operator": "АТБ",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5698419094,
+  "lat": 48.9385251,
+  "lon": 24.7022827,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "24/7",
+    "operator": "АТБ",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com/uk",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5753531052,
+  "lat": 48.9086130,
+  "lon": 24.6915552,
+  "tags": {
+    "amenity": "fountain",
+    "start_date": "2018"
+  }
+},
+{
+  "type": "node",
+  "id": 5781179876,
+  "lat": 48.9091969,
+  "lon": 24.7130189,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 5798145984,
+  "lat": 48.9244379,
+  "lon": 24.7087173,
+  "tags": {
+    "name": "Доміно",
+    "name:uk": "Доміно",
+    "opening_hours": "Mo-Sa 09:00-18:00; Su 09:00-16:00",
+    "shop": "mall",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5798146286,
+  "lat": 48.9254178,
+  "lon": 24.7085819,
+  "tags": {
+    "amenity": "marketplace",
+    "opening_hours": "Mo-Sa 10:00-18:00; Su 10:00-16:00",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6019243251,
+  "lat": 48.9013356,
+  "lon": 24.6856738,
+  "tags": {
+    "amenity": "payment_terminal",
+    "name": "Тростянецький",
+    "name:uk": "Тростянецький",
+    "opening_hours": "07:30-21:00",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6243861895,
+  "lat": 48.9101114,
+  "lon": 24.6776471,
+  "tags": {
+    "addr:street": "Слобідська вулиця",
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "05:00-23:56",
+    "payment:cards": "yes",
+    "payment:cash": "yes",
+    "payment:coins": "yes",
+    "payment:debit_cards": "yes",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6309265492,
+  "lat": 48.9202768,
+  "lon": 24.7350714,
+  "tags": {
+    "name": "Економ плюс",
+    "name:uk": "Економ плюс",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6309265516,
+  "lat": 48.9273986,
+  "lon": 24.7372574,
+  "tags": {
+    "name": "Люксмаркет",
+    "name:uk": "Люксмаркет",
+    "opening_hours": "09:00-21:45",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6309265535,
+  "lat": 48.9396597,
+  "lon": 24.7255106,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 6795952886,
+  "lat": 48.9338300,
+  "lon": 24.7304191,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "brand:wikipedia": "uk:АТБ-Маркет",
+    "contact:facebook": "ATB.Market.tm",
+    "contact:instagram": "atb.market.official",
+    "contact:twitter": "atb_market_tm",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:ru": "АТБ-Маркет",
+    "name:uk": "АТБ-Маркет",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "operator": "АТБ",
+    "phone": "+380 (800) 500-415",
+    "shop": "supermarket",
+    "website": "https://www.atbmarket.com"
+  }
+},
+{
+  "type": "node",
+  "id": 7956485536,
+  "lat": 48.9214618,
+  "lon": 24.7089476,
+  "tags": {
+    "amenity": "fountain",
+    "drinking_water": "no",
+    "indoor": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8788397006,
+  "lat": 48.9431850,
+  "lon": 24.7251670,
+  "tags": {
+    "contact:facebook": "https://www.facebook.com/Torbamarket/",
+    "contact:instagram": "https://www.instagram.com/magaztor_ba/",
+    "contact:website": "https://tor-ba.store/",
+    "name": "Torba",
+    "name:uk": "Torba",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "operator": "ТОР-Захід",
+    "phone:UA": "0 800 335 975",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 8788397009,
+  "lat": 48.9093440,
+  "lon": 24.7108998,
+  "tags": {
+    "alt_name": "TOR-BA",
+    "contact:facebook": "https://www.facebook.com/Torbamarket/",
+    "contact:instagram": "https://www.instagram.com/magaztor_ba/",
+    "contact:website": "https://tor-ba.store/",
+    "name": "Torba",
+    "name:uk": "Torba",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "operator": "ТОР-Захід",
+    "phone:UA": "0 800 335 975",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 9696207624,
+  "lat": 48.9084922,
+  "lon": 24.6857750,
+  "tags": {
+    "brand": "Thrash! Траш!",
+    "brand:en": "Thrash!",
+    "brand:wikidata": "Q56364758",
+    "brand:wikipedia": "uk:Thrash!",
+    "contact:email": "info@thrash.ua",
+    "contact:facebook": "https://www.facebook.com/thrash.ua",
+    "contact:instagram": "https://www.instagram.com/thrash_market.super",
+    "contact:website": "https://thrash.ua",
+    "name": "Thrash! Траш!",
+    "name:en": "Thrash!",
+    "name:uk": "Траш!",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "phone:UA": "0 800 300 890",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10013010332,
+  "lat": 48.9205306,
+  "lon": 24.7113879,
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Кафедра фізіології ІФНМУ",
+    "name:en": "Department of Physiology of IFNMU",
+    "name:ru": "Кафедра физиологии ИФНМУ",
+    "name:uk": "Кафедра фізіології ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university"
+  }
+},
+{
+  "type": "node",
+  "id": 10013010333,
+  "lat": 48.9203487,
+  "lon": 24.7115805,
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Кафедра патофізіології ІФНМУ",
+    "name:en": "Department of Pathophysiology of IFNMU",
+    "name:ru": "Кафедра патофизиологии ИНФМУ",
+    "name:uk": "Кафедра патофізіології ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university"
+  }
+},
+{
+  "type": "node",
+  "id": 10013010343,
+  "lat": 48.9226652,
+  "lon": 24.7082115,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра анатомії людини ІФНМУ",
+    "name:en": "Department of Human Anatomy of IFNMU",
+    "name:ru": "Кафедра анатомии человека ИФНМУ",
+    "name:uk": "Кафедра анатомії людини ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 10013010344,
+  "lat": 48.9228821,
+  "lon": 24.7083853,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра медичної біології і медичної генетики ІФНМУ",
+    "name:en": "Department of Medical Biology and Medical Genetics of IFNMU",
+    "name:ru": "Кафедра медицинской биологии и медицинской генетики ИФНМУ",
+    "name:uk": "Кафедра медичної біології і медичної генетики ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 10013010345,
+  "lat": 48.9229552,
+  "lon": 24.7086426,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра гістології, цитології та ембріології ІФНМУ",
+    "name:en": "Department of Histology, Cytology and Embryology of IFNMU",
+    "name:ru": "Кафедра гистологии, цитологии и эмбриологии ИФНМУ",
+    "name:uk": "Кафедра гістології, цитології та ембріології ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 10683599791,
+  "lat": 48.9194606,
+  "lon": 24.7032585,
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Кафедра мікробіології, вірусології та імунології ІФНМУ",
+    "name:en": "Department of Microbiology, Virology and Immunology of IFNMU",
+    "name:ru": "Кафедра микробиологии, вирусологии и иммунологии ИФНМУ",
+    "name:uk": "Кафедра мікробіології, вірусології та імунології ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university",
+    "website": "https://www.ifnmu.edu.ua/uk/strukturni-pidrozdili-2/kafedry/kafedra-mikrobiolohii-virusolohii-ta-imunolohii"
+  }
+},
+{
+  "type": "node",
+  "id": 10683599792,
+  "lat": 48.9192906,
+  "lon": 24.7030209,
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Кафедра дерматології та венерології ІФНМУ",
+    "name:en": "Department of Dermatology and Venereology of IFNMU",
+    "name:ru": "Кафедра дерматологии и венерологии ИФНМУ",
+    "name:uk": "Кафедра дерматології та венерології ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university",
+    "website": "https://www.ifnmu.edu.ua/uk/strukturni-pidrozdili-2/kafedry/kafedra-dermatolohii-ta-venerolohii"
+  }
+},
+{
+  "type": "node",
+  "id": 10683626755,
+  "lat": 48.9402683,
+  "lon": 24.6866092,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра гігієни та екології ІФНМУ",
+    "name:en": "Department of Hygiene and Ecology of IFNMU",
+    "name:ru": "Кафедра гигиены и экологии ИФНМУ",
+    "name:uk": "Кафедра гігієни та екології ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university",
+    "website": "https://www.ifnmu.edu.ua/uk/strukturni-pidrozdili-2/kafedry/kafedra-hihiieny-ta-ekolohii"
+  }
+},
+{
+  "type": "node",
+  "id": 10750128430,
+  "lat": 48.9408253,
+  "lon": 24.6988842,
+  "tags": {
+    "brand": "Thrash! Траш!",
+    "brand:en": "Thrash!",
+    "brand:wikidata": "Q56364758",
+    "brand:wikipedia": "uk:Thrash!",
+    "contact:email": "info@thrash.ua",
+    "contact:facebook": "https://www.facebook.com/thrash.ua",
+    "contact:instagram": "https://www.instagram.com/thrash_market.super",
+    "contact:website": "https://thrash.ua",
+    "name": "Thrash! Траш!",
+    "name:en": "Thrash!",
+    "name:uk": "Траш!",
+    "opening_hours": "Mo-Su 07:30-23:00",
+    "phone:UA": "0 800 300 890",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 10773738871,
+  "lat": 48.9219557,
+  "lon": 24.7077735,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра медичної інформатики, медичної та біологічної фізики ІФНМУ",
+    "name:en": "Department of Medical Informatics, Medical and Biological Physics of IFNMU",
+    "name:ru": "Кафедра медицинской информатики, медицинской и биологической физики ИФНМУ",
+    "name:uk": "Кафедра медичної інформатики, медичної та біологічної фізики ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 10773738872,
+  "lat": 48.9220105,
+  "lon": 24.7075113,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра хірургічних хвороб ІФНМУ",
+    "name:en": "Department of Surgical Diseases of IFNMU",
+    "name:ru": "Кафедра хирургических болезней ИФНМУ",
+    "name:uk": "Кафедра хірургічних хвороб ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 10775550011,
+  "lat": 48.9227298,
+  "lon": 24.7085089,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра дитячої хірургії ІФНМУ",
+    "name:en": "Department of Children's Surgery of IFNMU",
+    "name:ru": "Кафедра детской хирургии ИФНМУ",
+    "name:uk": "Кафедра дитячої хірургії ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 10840118194,
+  "lat": 48.9337853,
+  "lon": 24.7064535,
+  "tags": {
+    "name": "Сім23",
+    "name:en": "Sim23",
+    "name:uk": "Сім23",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 10963867592,
+  "lat": 48.9241283,
+  "lon": 24.7096215,
+  "tags": {
+    "name": "Gala Hall",
+    "name:uk": "Gala Hall",
+    "shop": "mall"
+  }
+},
+{
+  "type": "node",
+  "id": 10974074967,
+  "lat": 48.9228701,
+  "lon": 24.7112386,
+  "tags": {
+    "brand": "Рукавичка",
+    "brand:en": "Rukavychka",
+    "brand:uk": "Рукавичка",
+    "brand:wikidata": "Q20092568",
+    "name": "Рукавичка",
+    "name:en": "Rukavychka",
+    "name:uk": "Рукавичка",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11022412699,
+  "lat": 48.9390140,
+  "lon": 24.7391051,
+  "tags": {
+    "brand": "Thrash! Траш!",
+    "brand:en": "Thrash!",
+    "brand:wikidata": "Q56364758",
+    "brand:wikipedia": "uk:Thrash!",
+    "contact:email": "info@thrash.ua",
+    "contact:facebook": "https://www.facebook.com/thrash.ua",
+    "contact:instagram": "https://www.instagram.com/thrash_market.super",
+    "contact:website": "https://thrash.ua",
+    "name": "Thrash! Траш!",
+    "name:en": "Thrash!",
+    "name:uk": "Траш!",
+    "opening_hours": "Mo-Su 07:30-23:00",
+    "phone:UA": "0 800 300 890",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11067552695,
+  "lat": 48.9258190,
+  "lon": 24.7135570,
+  "tags": {
+    "brand": "Thrash! Траш!",
+    "brand:en": "Thrash!",
+    "brand:uk": "Траш!",
+    "brand:wikidata": "Q56364758",
+    "brand:wikipedia": "uk:Thrash!",
+    "contact:email": "info@thrash.ua",
+    "contact:facebook": "https://www.facebook.com/thrash.ua",
+    "contact:instagram": "https://www.instagram.com/thrash_market.super",
+    "contact:website": "https://thrash.ua",
+    "name": "Thrash! Траш!",
+    "name:en": "Thrash!",
+    "name:uk": "Траш!",
+    "opening_hours": "Mo-Su 07:30-22:00",
+    "phone:UA": "0 800 300 890",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11067575163,
+  "lat": 48.9274841,
+  "lon": 24.7216813,
+  "tags": {
+    "brand": "Thrash! Траш!",
+    "brand:en": "Thrash!",
+    "brand:uk": "Траш!",
+    "brand:wikidata": "Q56364758",
+    "brand:wikipedia": "uk:Thrash!",
+    "contact:email": "info@thrash.ua",
+    "contact:facebook": "https://www.facebook.com/thrash.ua",
+    "contact:instagram": "https://www.instagram.com/thrash_market.super",
+    "contact:website": "https://thrash.ua",
+    "name": "Thrash! Траш!",
+    "name:en": "Thrash!",
+    "name:uk": "Траш!",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "phone:UA": "0 800 300 890",
+    "shop": "supermarket",
+    "wheelchair": "limited",
+    "wheelchair:description": "крутий пандус"
+  }
+},
+{
+  "type": "node",
+  "id": 11133474749,
+  "lat": 48.9413025,
+  "lon": 24.7376647,
+  "tags": {
+    "brand": "Сільпо",
+    "brand:en": "Silpo",
+    "brand:uk": "Сільпо",
+    "brand:wikidata": "Q4419434",
+    "brand:wikipedia": "uk:Сільпо (торговельна мережа)",
+    "contact:email": "program@silpo.ua",
+    "contact:facebook": "https://www.facebook.com/silpo",
+    "contact:instagram": "https://www.instagram.com/silpoua/",
+    "contact:telegram": "https://t.me/silposilpo",
+    "contact:viber": "https://invite.viber.com/?g2=AQAt15SGGIlJkUpcckQJ1mAV5nsCAESEJ6JHLm0UCKWWPGQtSUDjRrHVW8Lmj4Xd&lang=uk",
+    "contact:website": "https://silpo.ua",
+    "level": "0",
+    "name": "Сільпо",
+    "name:en": "Silpo",
+    "name:uk": "Сільпо",
+    "opening_hours": "Mo-Su 08:00-23:00",
+    "phone:UA": "0 800 301 707",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11144512060,
+  "lat": 48.9144013,
+  "lon": 24.7173632,
+  "tags": {
+    "description": "Гуд Фуд • Магазин • Піца • Круасани •Кава\nПродуктовий магазин\n📍Ми у Львові та Франківську\n🥗Власна випічка та кулінарія 🥐\n🍕Кожної п’ятниці 3+1\n🛒Європейські продукти🛍\n🥩Готуємо на грилі🎣",
+    "name": "GOOD FOOD",
+    "opening_hours": "Mo-Su 07:30-22:00",
+    "payment:cards": "yes",
+    "payment:cash": "yes",
+    "payment:contactless": "yes",
+    "payment:credit_cards": "yes",
+    "payment:google_pay": "yes",
+    "payment:mastercard": "yes",
+    "payment:mastercard_contactless": "yes",
+    "payment:visa": "yes",
+    "phone": "+380952907191",
+    "shop": "supermarket",
+    "website": "https://www.instagram.com/good_food_trade/"
+  }
+},
+{
+  "type": "node",
+  "id": 11167930733,
+  "lat": 48.9398375,
+  "lon": 24.6835292,
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра патологічної анатомії ІФНМУ",
+    "name:en": "Department of Pathological Anatomy of IFNMU",
+    "name:uk": "Кафедра патологічної анатомії ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 11180906814,
+  "lat": 48.9179958,
+  "lon": 24.7416998,
+  "tags": {
+    "brand": "АТБ-Маркет",
+    "brand:en": "ATB-Market",
+    "brand:uk": "АТБ-Маркет",
+    "brand:wikidata": "Q4054103",
+    "name": "АТБ-Маркет",
+    "name:en": "ATB-Market",
+    "name:uk": "АТБ-Маркет",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11188998460,
+  "lat": 48.9160324,
+  "lon": 24.7040067,
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Кафедра пропедевтики педіатрії ІФНМУ",
+    "name:en": "Department of Propaedeutic of Pediatrics of IFNMU",
+    "name:uk": "Кафедра пропедевтики педіатрії ІФНМУ"
+  }
+},
+{
+  "type": "node",
+  "id": 11229865506,
+  "lat": 48.9202495,
+  "lon": 24.7083606,
+  "tags": {
+    "name": "Вічевий майдан",
+    "name:en": "Viche Maidan",
+    "name:uk": "Вічевий майдан",
+    "place": "square",
+    "wikidata": "Q7925257",
+    "wikipedia": "uk:Вічевий майдан"
+  }
+},
+{
+  "type": "node",
+  "id": 11229947409,
+  "lat": 48.9130164,
+  "lon": 24.7031269,
+  "tags": {
+    "amenity": "university",
+    "contact:facebook": "https://www.facebook.com/groups/1194126047278581/",
+    "name": "кафедра терапії, сімейної та екстреної медицини післядипломної освіти ІФНМУ",
+    "name:uk": "Кафедра терапії, сімейної та екстреної медицини післядипломної освіти ІФНМУ",
+    "operator": "Івано-Франківський національний медичний університет",
+    "url": "https://www.ifnmu.edu.ua/uk/strukturni-pidrozdili-2/kafedry/kafedra-terapii-simeinoi-ta-ekstrenoi-medytsyny",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11230800224,
+  "lat": 48.9214695,
+  "lon": 24.7118222,
+  "tags": {
+    "name": "Площа Міцкевича",
+    "name:en": "Mickiewicz Square",
+    "name:fr": "Place Mickiewicz",
+    "name:pl": "Plac Mickiewicza",
+    "name:uk": "Площа Міцкевича",
+    "place": "square",
+    "wikidata": "Q12141036",
+    "wikipedia": "uk:Площа Міцкевича (Івано-Франківськ)"
+  }
+},
+{
+  "type": "node",
+  "id": 11364112185,
+  "lat": 48.9117181,
+  "lon": 24.7209821,
+  "tags": {
+    "brand": "Таврія В",
+    "brand:en": "Tavria V",
+    "brand:ru": "Таврия В",
+    "brand:uk": "Таврія В",
+    "brand:wikidata": "Q16038771",
+    "level": "-1",
+    "name": "Таврія В",
+    "name:en": "Tavria V",
+    "name:ru": "Таврия В",
+    "name:uk": "Таврія В",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11397077279,
+  "lat": 48.9089940,
+  "lon": 24.7110292,
+  "tags": {
+    "name": "Nico Tattoo",
+    "name:en": "Torba",
+    "name:uk": "Торба",
+    "opening_hours": "Mo-Fr 09:30-21:30; Sa-Su 10:00-18:00",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11397077285,
+  "lat": 48.9095357,
+  "lon": 24.7108124,
+  "tags": {
+    "name": "White",
+    "opening_hours": "Mo-Su 08:00-21:00",
+    "shop": "mall"
+  }
+},
+{
+  "type": "node",
+  "id": 11406154069,
+  "lat": 48.9296618,
+  "lon": 24.6986788,
+  "tags": {
+    "brand": "Рукавичка",
+    "brand:en": "Rukavychka",
+    "brand:uk": "Рукавичка",
+    "brand:wikidata": "Q20092568",
+    "name": "Рукавичка",
+    "name:en": "Rukavychka",
+    "name:uk": "Рукавичка",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11547279275,
+  "lat": 48.9410905,
+  "lon": 24.7383667,
+  "tags": {
+    "amenity": "fountain",
+    "level": "0"
+  }
+},
+{
+  "type": "node",
+  "id": 11752583873,
+  "lat": 48.9062421,
+  "lon": 24.7153124,
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Кафедра мовознавства ІФНМУ",
+    "name:en": "Department of Linguistics of IFNMU",
+    "name:uk": "Кафедра мовознавства ІФНМУ",
+    "website": "https://www.ifnmu.edu.ua/uk/strukturni-pidrozdili-2/kafedry/kafedra-movoznavstva"
+  }
+},
+{
+  "type": "node",
+  "id": 12141936852,
+  "lat": 48.9184298,
+  "lon": 24.7178406,
+  "tags": {
+    "place": "square"
+  }
+},
+{
+  "type": "node",
+  "id": 12758199454,
+  "lat": 48.9205288,
+  "lon": 24.7109845,
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Обласний інститут післядипломної педагогічної освіти",
+    "name:uk": "Обласний інститут післядипломної педагогічної освіти",
+    "website": "http://www.ippo.if.ua/"
+  }
+},
+{
+  "type": "node",
+  "id": 14087178236,
+  "lat": 48.9236469,
+  "lon": 24.7374489,
+  "tags": {
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 14087178613,
+  "lat": 48.9239573,
+  "lon": 24.7380015,
+  "tags": {
+    "level": "-1",
+    "name": "Соціальний Магазин",
+    "opening_hours": "Mo-Fr 09:00-20:00; Sa,Su 09:00-18:00",
+    "shop": "supermarket",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 14087190213,
+  "lat": 48.9239215,
+  "lon": 24.7375160,
+  "tags": {
+    "name": "Гаряча Господарка",
+    "opening_hours": "Mo-Sa 09:00-21:00; Su 09:00-20:00",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14101010203,
+  "lat": 48.9367805,
+  "lon": 24.7096743,
+  "tags": {
+    "addr:housenumber": "44",
+    "addr:street": "Kniahynyn Street",
+    "check_date": "2026-08-17",
+    "check_date:opening_hours": "2026-08-17",
+    "name": "Таврія В",
+    "opening_hours": "Mo-Su 08:00-23:00",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 14102536501,
+  "lat": 48.9295126,
+  "lon": 24.7074757,
+  "tags": {
+    "addr:housenumber": "2-А",
+    "addr:street": "bulwar Północny",
+    "check_date": "2026-08-18",
+    "check_date:opening_hours": "2026-08-18",
+    "name": "Епіцентр Food",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 14104217401,
+  "lat": 48.9048218,
+  "lon": 24.7024276,
+  "tags": {
+    "addr:housenumber": "16-П",
+    "addr:street": "вулиця Національної Гвардії",
+    "name": "АТБ",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 14109460120,
+  "lat": 48.9233381,
+  "lon": 24.7398130,
+  "tags": {
+    "name": "Домашні Напівфабривати",
+    "opening_hours": "Mo-Su 09:00-20:00",
+    "shop": "supermarket",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 14218839702,
+  "lat": 48.9252762,
+  "lon": 24.6951889,
+  "tags": {
+    "name:en": "Torba",
+    "name:uk": "Торба",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 14218839801,
+  "lat": 48.9200998,
+  "lon": 24.6890422,
+  "tags": {
+    "name:en": "Epicenter",
+    "name:uk": "Епіцентр",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 14231710983,
+  "lat": 48.9438247,
+  "lon": 24.7082483,
+  "tags": {
+    "addr:housenumber": "28",
+    "addr:postcode": "76008",
+    "addr:street": "вулиця Хіміків",
+    "name": "Епіцентр Express",
+    "opening_hours": "Mo-Su 08:00-21:00",
+    "operator": "Епіцентр",
+    "payment:cards": "yes",
+    "payment:cash": "yes",
+    "self_checkout": "yes",
+    "shop": "supermarket",
+    "website": "https://epicentrk.ua/ua/address/ekspres-ivano-frankivsk-khimikiv.html"
+  }
+},
+{
+  "type": "way",
+  "id": 88381518,
+  "center": {
+    "lat": 48.9314346,
+    "lon": 24.6947903
+  },
+  "tags": {
+    "leisure": "stadium",
+    "source": "Bing Aerial"
+  }
+},
+{
+  "type": "way",
+  "id": 88387054,
+  "center": {
+    "lat": 48.9030371,
+    "lon": 24.7148023
+  },
+  "tags": {
+    "addr:housenumber": "221",
+    "brand": "Велмарт",
+    "brand:wikidata": "Q121004370",
+    "building": "yes",
+    "name": "Велмарт",
+    "name:uk": "ВелМарт",
+    "opening_hours": "08:00-22:00",
+    "shop": "supermarket",
+    "source": "Bing Aerial",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 132699705,
+  "center": {
+    "lat": 48.9329584,
+    "lon": 24.7460047
+  },
+  "tags": {
+    "addr:housenumber": "2",
+    "addr:postcode": "76006",
+    "addr:street": "вулиця Івана Миколайчука",
+    "building": "shopping_center",
+    "name": "Арсен",
+    "name:uk": "Арсен",
+    "opening_hours": "Mo-Su 08:00-23:00",
+    "operator": "Євротек",
+    "phone": "+380 342 72 2465",
+    "shop": "mall",
+    "start_date": "2006-07-01",
+    "toilets:wheelchair": "yes",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 135211015,
+  "center": {
+    "lat": 48.9075344,
+    "lon": 24.6827125
+  },
+  "tags": {
+    "addr:housenumber": "168-А",
+    "addr:street": "вулиця Гетьмана Мазепи",
+    "brand": "Сільпо",
+    "brand:en": "Silpo",
+    "brand:uk": "Сільпо",
+    "brand:wikidata": "Q4419434",
+    "brand:wikipedia": "uk:Сільпо (торговельна мережа)",
+    "building": "retail",
+    "building:levels": "4",
+    "contact:email": "program@silpo.ua",
+    "contact:facebook": "https://www.facebook.com/silpo",
+    "contact:instagram": "https://www.instagram.com/silpoua/",
+    "contact:telegram": "https://t.me/silposilpo",
+    "contact:viber": "https://invite.viber.com/?g2=AQAt15SGGIlJkUpcckQJ1mAV5nsCAESEJ6JHLm0UCKWWPGQtSUDjRrHVW8Lmj4Xd&lang=uk",
+    "contact:website": "https://silpo.ua",
+    "name": "Сільпо",
+    "name:en": "Silpo",
+    "name:uk": "Сільпо",
+    "opening_hours": "Mo-Su 08:00-23:00",
+    "phone:UA": "0 800 301 707",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 153080544,
+  "center": {
+    "lat": 48.9443067,
+    "lon": 24.7410246
+  },
+  "tags": {
+    "addr:housenumber": "225-М",
+    "addr:postcode": "76006",
+    "addr:street": "Вовчинецька вулиця",
+    "building": "commercial",
+    "email": "contactcenter@metro.ua",
+    "int_name": "Metro Cash&Carry",
+    "internet_access": "wlan",
+    "name": "METRO Івано-Франківськ",
+    "name:uk": "METRO Івано-Франківськ",
+    "opening_hours": "Mo-Su 08:00-21:30",
+    "operator": "METRO ТЦ N°27",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "phone": "0-800-501-401",
+    "phone:UA": "0 800 501 401",
+    "shop": "supermarket",
+    "toilets:wheelchair": "yes",
+    "website": "https://www.metro.ua/stores/ivano-frankivsk-tz27",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 153366126,
+  "center": {
+    "lat": 48.9269920,
+    "lon": 24.7089160
+  },
+  "tags": {
+    "addr:housenumber": "57",
+    "addr:postcode": "76000",
+    "addr:street": "Галицька вулиця",
+    "building": "yes",
+    "check_date": "2026-08-19",
+    "check_date:opening_hours": "2026-08-19",
+    "name": "A7",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 156307188,
+  "center": {
+    "lat": 48.9223597,
+    "lon": 24.7102107
+  },
+  "tags": {
+    "amenity": "fountain",
+    "artwork_type": "sculpture",
+    "covered": "no",
+    "drinking_water": "no",
+    "fountain": "decorative",
+    "indoor": "no",
+    "lit": "no",
+    "name": "Яйце",
+    "name:uk": "Яйце",
+    "tourism": "artwork",
+    "wikidata": "Q12165970",
+    "wikipedia": "uk:Фонтани Івано-Франківська"
+  }
+},
+{
+  "type": "way",
+  "id": 163910531,
+  "center": {
+    "lat": 48.9252794,
+    "lon": 24.7055191
+  },
+  "tags": {
+    "addr:housenumber": "7",
+    "addr:postcode": "76019",
+    "addr:street": "вулиця Тичини",
+    "building": "office",
+    "building:levels": "3",
+    "int_name": "TC \"Belveder\"",
+    "name": "Бельведер",
+    "name:uk": "Бельведер",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 205658420,
+  "center": {
+    "lat": 48.9231196,
+    "lon": 24.7096179
+  },
+  "tags": {
+    "addr:housenumber": "25",
+    "addr:street": "Галицька вулиця",
+    "building": "yes",
+    "building:levels": "4",
+    "name": "Яблуко",
+    "name:uk": "Яблуко",
+    "opening_hours": "Mo-Sa 10:00-18:00; Su 10:00-16:00",
+    "shop": "mall",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 205658445,
+  "center": {
+    "lat": 48.9228770,
+    "lon": 24.7114570
+  },
+  "tags": {
+    "addr:housenumber": "2-А",
+    "building": "retail",
+    "building:levels": "4",
+    "name": "Майдан",
+    "name:en": "Maidan",
+    "name:uk": "Майдан",
+    "opening_hours": "Mo-Fr 10:00-19:00; Sa 10:00-18:00; Su 10:00-16:00",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 205674002,
+  "center": {
+    "lat": 48.9217655,
+    "lon": 24.7108590
+  },
+  "tags": {
+    "addr:housenumber": "18-А",
+    "addr:street": "площа Ринок",
+    "building": "yes",
+    "building:levels": "7",
+    "name": "Легенда",
+    "name:uk": "Легенда",
+    "shop": "mall",
+    "website": "https://legenda.if.ua/",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 205674006,
+  "center": {
+    "lat": 48.9246042,
+    "lon": 24.7077500
+  },
+  "tags": {
+    "addr:housenumber": "24-А",
+    "addr:street": "вулиця Кардинала Любомира Гузара",
+    "building": "yes",
+    "name": "Альянс",
+    "name:uk": "Альянс",
+    "shop": "mall",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 205674037,
+  "center": {
+    "lat": 48.9243341,
+    "lon": 24.7090080
+  },
+  "tags": {
+    "addr:housenumber": "43-А",
+    "addr:street": "Галицька вулиця",
+    "building": "yes",
+    "name": "Сезам",
+    "name:en": "Sezam",
+    "name:uk": "Сезам",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 206000798,
+  "center": {
+    "lat": 48.9256233,
+    "lon": 24.7132548
+  },
+  "tags": {
+    "addr:housenumber": "26",
+    "addr:street": "Дністровська вулиця",
+    "building": "commercial",
+    "name": "Мальва Пасаж",
+    "name:uk": "Мальва Пасаж",
+    "opening_hours": "Mo-Sa 09:00-19:00; Su 09:00-16:00",
+    "shop": "mall",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 222520488,
+  "center": {
+    "lat": 48.9400457,
+    "lon": 24.7378618
+  },
+  "tags": {
+    "addr:housenumber": "225-А",
+    "addr:postcode": "76000",
+    "addr:street": "Вовчинецька вулиця",
+    "building": "shopping_center",
+    "building:levels": "3",
+    "name": "Велес",
+    "name:uk": "Велес",
+    "opening_hours": "08:00-23:00",
+    "shop": "mall",
+    "website": "https://veles.in.ua/",
+    "wheelchair": "yes",
+    "wheelchair:description": "перший поверх доступний, інші - тільки через ескалатор або сходи"
+  }
+},
+{
+  "type": "way",
+  "id": 235034855,
+  "center": {
+    "lat": 48.9250320,
+    "lon": 24.7094483
+  },
+  "tags": {
+    "addr:housenumber": "55-А",
+    "addr:street": "вулиця Кардинала Любомира Гузара",
+    "building": "yes",
+    "name": "Еліт",
+    "name:uk": "Еліт",
+    "shop": "mall",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 235034898,
+  "center": {
+    "lat": 48.9234788,
+    "lon": 24.7089169
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "3",
+    "man_made": "tower",
+    "start_date": "2001",
+    "tower:type": "bell_tower"
+  }
+},
+{
+  "type": "way",
+  "id": 238999671,
+  "center": {
+    "lat": 48.9304431,
+    "lon": 24.7459993
+  },
+  "tags": {
+    "addr:housenumber": "17",
+    "addr:postcode": "76000",
+    "addr:street": "вулиця Володимира Івасюка",
+    "building": "yes",
+    "height": "10",
+    "name": "Епіцентр",
+    "name:uk": "Епіцентр",
+    "shop": "mall",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 239197615,
+  "center": {
+    "lat": 48.9260555,
+    "lon": 24.7119972
+  },
+  "tags": {
+    "amenity": "marketplace",
+    "landuse": "retail",
+    "name": "Центральний продовольчий ринок",
+    "name:en": "Central Bazaar",
+    "name:uk": "Центральний продовольчий ринок",
+    "opening_hours": "07:00-20:00"
+  }
+},
+{
+  "type": "way",
+  "id": 262666302,
+  "center": {
+    "lat": 48.9242591,
+    "lon": 24.7361232
+  },
+  "tags": {
+    "addr:housenumber": "63-А",
+    "addr:street": "вулиця Гната Хоткевича",
+    "building": "yes",
+    "building:levels": "3",
+    "name": "Кошик",
+    "name:uk": "Кошик",
+    "opening_hours": "Mo-Fr 09:00-20:00; Sa 10:00-20:00; Su 09:00-17:00",
+    "shop": "mall",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 262768922,
+  "center": {
+    "lat": 48.9371332,
+    "lon": 24.7078592
+  },
+  "tags": {
+    "addr:housenumber": "1",
+    "addr:street": "Надрічна вулиця",
+    "building": "yes",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "way",
+  "id": 264436337,
+  "center": {
+    "lat": 48.9296936,
+    "lon": 24.7074522
+  },
+  "tags": {
+    "addr:housenumber": "2-А",
+    "addr:street": "Північний бульвар",
+    "building": "yes",
+    "name": "Panorama Plaza",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 288077755,
+  "center": {
+    "lat": 48.9174110,
+    "lon": 24.7003448
+  },
+  "tags": {
+    "building:levels": "2",
+    "building:part": "yes",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 301444105,
+  "center": {
+    "lat": 48.9057024,
+    "lon": 24.6867927
+  },
+  "tags": {
+    "place": "islet"
+  }
+},
+{
+  "type": "way",
+  "id": 339755708,
+  "center": {
+    "lat": 48.9111729,
+    "lon": 24.6931091
+  },
+  "tags": {
+    "leaf_cycle": "deciduous",
+    "leaf_type": "broadleaved",
+    "natural": "wood",
+    "place": "islet"
+  }
+},
+{
+  "type": "way",
+  "id": 342893232,
+  "center": {
+    "lat": 48.9243696,
+    "lon": 24.7084317
+  },
+  "tags": {
+    "addr:housenumber": "43-Б",
+    "addr:street": "Галицька вулиця",
+    "building": "yes",
+    "name": "Доміно",
+    "name:en": "Domino",
+    "name:uk": "Доміно",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 343077256,
+  "center": {
+    "lat": 48.9226677,
+    "lon": 24.7088553
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "decorative",
+    "natural": "water"
+  }
+},
+{
+  "type": "way",
+  "id": 343077325,
+  "center": {
+    "lat": 48.9255754,
+    "lon": 24.7062695
+  },
+  "tags": {
+    "addr:housenumber": "6",
+    "addr:street": "вулиця Тичини",
+    "building": "yes",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 343077355,
+  "center": {
+    "lat": 48.9240533,
+    "lon": 24.7084502
+  },
+  "tags": {
+    "addr:housenumber": "41-Б",
+    "addr:street": "Галицька вулиця",
+    "building": "yes",
+    "name": "Зебра",
+    "name:en": "Zebra",
+    "name:uk": "Зебра",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 343077371,
+  "center": {
+    "lat": 48.9226771,
+    "lon": 24.7014461
+  },
+  "tags": {
+    "addr:housenumber": "22",
+    "addr:street": "Південний бульвар",
+    "building": "commercial",
+    "building:levels": "2",
+    "name": "Екстім Квадрат",
+    "name:uk": "Екстім Квадрат",
+    "roof:shape": "flat",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 343503417,
+  "center": {
+    "lat": 48.9169514,
+    "lon": 24.7333293
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "tower",
+    "tower:type": "bell_tower"
+  }
+},
+{
+  "type": "way",
+  "id": 344157598,
+  "center": {
+    "lat": 48.9257896,
+    "lon": 24.7035117
+  },
+  "tags": {
+    "addr:housenumber": "43-Б",
+    "addr:street": "вулиця Тичини",
+    "building": "yes",
+    "name": "Реал",
+    "name:uk": "Реал",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 344254385,
+  "center": {
+    "lat": 48.9149037,
+    "lon": 24.6947320
+  },
+  "tags": {
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 344254386,
+  "center": {
+    "lat": 48.9134028,
+    "lon": 24.6903994
+  },
+  "tags": {
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 344254388,
+  "center": {
+    "lat": 48.9156773,
+    "lon": 24.6944601
+  },
+  "tags": {
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 344254390,
+  "center": {
+    "lat": 48.9160901,
+    "lon": 24.6942471
+  },
+  "tags": {
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 344254392,
+  "center": {
+    "lat": 48.9158755,
+    "lon": 24.6943638
+  },
+  "tags": {
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 344254394,
+  "center": {
+    "lat": 48.9139312,
+    "lon": 24.6943148
+  },
+  "tags": {
+    "lit": "yes",
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 344729813,
+  "center": {
+    "lat": 48.9173116,
+    "lon": 24.7083801
+  },
+  "tags": {
+    "communication:dvb-t2": "yes",
+    "communication:fm": "yes",
+    "communication:gsm": "yes",
+    "communication:lte": "yes",
+    "communication:mobile_phone": "yes",
+    "communication:relais": "yes",
+    "communication:television": "yes",
+    "communication:umts": "yes",
+    "height": "130",
+    "man_made": "tower",
+    "ref": "ОРТПЦ, Vodafone 420011, Kyivstar 391970, Lifecell 790031",
+    "tower:type": "communication",
+    "wikidata": "Q97191119",
+    "wikipedia": "uk:Івано-Франківська телевежа"
+  }
+},
+{
+  "type": "way",
+  "id": 345127670,
+  "center": {
+    "lat": 48.9154408,
+    "lon": 24.7110435
+  },
+  "tags": {
+    "addr:housenumber": "35",
+    "amenity": "university",
+    "email": "university@ukd.edu.ua",
+    "name": "Університет Короля Данила",
+    "name:en": "King Daniel University",
+    "name:fr": "Université Roi Daniel",
+    "name:pl": "Uniwersytet Króla Daniela",
+    "name:ru": "Университет Короля Даниила",
+    "name:uk": "Університет Короля Данила",
+    "website": "https://ukd.edu.ua/",
+    "wikidata": "Q12073707",
+    "wikipedia": "uk:Університет Короля Данила"
+  }
+},
+{
+  "type": "way",
+  "id": 345401307,
+  "center": {
+    "lat": 48.9341528,
+    "lon": 24.7422341
+  },
+  "tags": {
+    "addr:housenumber": "26-А",
+    "addr:street": "вулиця Володимира Івасюка",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Європа Центр",
+    "name:uk": "Європа Центр",
+    "shop": "mall",
+    "wheelchair": "limited",
+    "wheelchair:description": "на першому поверсі більшість закладів безбар'єрні, на другий - тільки сходи"
+  }
+},
+{
+  "type": "way",
+  "id": 345558167,
+  "center": {
+    "lat": 48.9126902,
+    "lon": 24.6894627
+  },
+  "tags": {
+    "leisure": "stadium",
+    "name": "Стадіон імені Романа Микитюка"
+  }
+},
+{
+  "type": "way",
+  "id": 345750232,
+  "center": {
+    "lat": 48.9179695,
+    "lon": 24.7181373
+  },
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "way",
+  "id": 355766495,
+  "center": {
+    "lat": 48.9411875,
+    "lon": 24.7381732
+  },
+  "tags": {
+    "addr:street": "Вовчинецька вулиця",
+    "building": "industrial",
+    "building:levels": "3",
+    "name": "Veles Mall",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 380205401,
+  "center": {
+    "lat": 48.9362139,
+    "lon": 24.7429373
+  },
+  "tags": {
+    "access": "private",
+    "amenity": "marketplace",
+    "fee": "yes",
+    "name": "Східний ринок",
+    "name:uk": "Східний ринок",
+    "operator": "ТОВ «БК «Галицька»"
+  }
+},
+{
+  "type": "way",
+  "id": 391037025,
+  "center": {
+    "lat": 48.9162961,
+    "lon": 24.6948818
+  },
+  "tags": {
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 416389618,
+  "center": {
+    "lat": 48.9169557,
+    "lon": 24.7016583
+  },
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Юридичний інститут Прикарпатського національного університету",
+    "name:uk": "Юридичний інститут Прикарпатського національного університету",
+    "website": "http://law.pu.if.ua",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 466137240,
+  "center": {
+    "lat": 48.9133511,
+    "lon": 24.6869910
+  },
+  "tags": {
+    "leisure": "park",
+    "name": "Острів закоханих",
+    "name:uk": "Острів закоханих",
+    "place": "islet"
+  }
+},
+{
+  "type": "way",
+  "id": 528478906,
+  "center": {
+    "lat": 48.9276234,
+    "lon": 24.7212371
+  },
+  "tags": {
+    "amenity": "marketplace",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 695973035,
+  "center": {
+    "lat": 48.9143201,
+    "lon": 24.7084590
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Військова кафедра НУНГ",
+    "name:uk": "Військова кафедра НУНГ"
+  }
+},
+{
+  "type": "way",
+  "id": 695973038,
+  "center": {
+    "lat": 48.9111429,
+    "lon": 24.7029774
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Прикарпатський факультет Національної академії внутрішніх справ",
+    "name:uk": "Прикарпатський факультет Національної академії внутрішніх справ"
+  }
+},
+{
+  "type": "way",
+  "id": 805513909,
+  "center": {
+    "lat": 48.9081738,
+    "lon": 24.7380323
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "tower",
+    "tower:type": "bell_tower"
+  }
+},
+{
+  "type": "way",
+  "id": 1086873142,
+  "center": {
+    "lat": 48.9092081,
+    "lon": 24.6794241
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Міленіум",
+    "name:uk": "Міленіум",
+    "phone": "+380664330061",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 1103288428,
+  "center": {
+    "lat": 48.9253817,
+    "lon": 24.7147847
+  },
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Інститут економіки та менеджменту ІФНТУНГ",
+    "name:uk": "Інститут економіки та менеджменту ІФНТУНГ"
+  }
+},
+{
+  "type": "way",
+  "id": 1113017422,
+  "center": {
+    "lat": 48.9447505,
+    "lon": 24.7050531
+  },
+  "tags": {
+    "addr:housenumber": "34",
+    "addr:street": "вулиця Юліана Целевича",
+    "amenity": "university",
+    "leisure": "sports_centre",
+    "name": "Кафедра фізичного виховання, спортивної медицини та ерготерапії ІФНМУ",
+    "name:uk": "Кафедра фізичного виховання, спортивної медицини та ерготерапії ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university",
+    "sport": "soccer;basketball;tennis;swimming;athletics;volleyball;chess;table_tennis;weightlifting"
+  }
+},
+{
+  "type": "way",
+  "id": 1137576078,
+  "center": {
+    "lat": 48.9342582,
+    "lon": 24.7308191
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Торгово-Офісний Центр",
+    "name:uk": "Торгово-Офісний Центр",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 1148260937,
+  "center": {
+    "lat": 48.9192994,
+    "lon": 24.7032965
+  },
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "operator": "ІФНМУ",
+    "operator:type": "university"
+  }
+},
+{
+  "type": "way",
+  "id": 1148263931,
+  "center": {
+    "lat": 48.9403270,
+    "lon": 24.6865673
+  },
+  "tags": {
+    "amenity": "university",
+    "operator": "ІФНМУ"
+  }
+},
+{
+  "type": "way",
+  "id": 1156398996,
+  "center": {
+    "lat": 48.9368603,
+    "lon": 24.7047265
+  },
+  "tags": {
+    "bridge:structure": "beam",
+    "layer": "1",
+    "man_made": "bridge",
+    "name": "Галицький міст",
+    "name:uk": "Галицький міст"
+  }
+},
+{
+  "type": "way",
+  "id": 1158493988,
+  "center": {
+    "lat": 48.9219811,
+    "lon": 24.7076635
+  },
+  "tags": {
+    "amenity": "university"
+  }
+},
+{
+  "type": "way",
+  "id": 1158496853,
+  "center": {
+    "lat": 48.9199515,
+    "lon": 24.7103142
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "decorative",
+    "natural": "water"
+  }
+},
+{
+  "type": "way",
+  "id": 1158496854,
+  "center": {
+    "lat": 48.9198859,
+    "lon": 24.7107324
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "decorative",
+    "natural": "water"
+  }
+},
+{
+  "type": "way",
+  "id": 1159448264,
+  "center": {
+    "lat": 48.9152784,
+    "lon": 24.6956076
+  },
+  "tags": {
+    "addr:housenumber": "114-В",
+    "addr:street": "вулиця Гетьмана Мазепи",
+    "amenity": "university",
+    "name": "Кафедра соціальної медицини та громадського здоров'я ІФНМУ",
+    "name:en": "Social Medicine and Public Health Department of IFNMU",
+    "name:ru": "Кафедра социальной медицины и общественного здоровья ИФНМУ",
+    "name:uk": "Кафедра соціальної медицини та громадського здоров'я ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university"
+  }
+},
+{
+  "type": "way",
+  "id": 1159629688,
+  "center": {
+    "lat": 48.9203005,
+    "lon": 24.7080583
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "splash_pad",
+    "natural": "water"
+  }
+},
+{
+  "type": "way",
+  "id": 1159629689,
+  "center": {
+    "lat": 48.9202459,
+    "lon": 24.7080525
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "splash_pad",
+    "natural": "water"
+  }
+},
+{
+  "type": "way",
+  "id": 1159629690,
+  "center": {
+    "lat": 48.9202704,
+    "lon": 24.7081256
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "splash_pad",
+    "natural": "water"
+  }
+},
+{
+  "type": "way",
+  "id": 1159629691,
+  "center": {
+    "lat": 48.9202741,
+    "lon": 24.7080769
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "splash_pad",
+    "natural": "water"
+  }
+},
+{
+  "type": "way",
+  "id": 1160647287,
+  "center": {
+    "lat": 48.9457505,
+    "lon": 24.6971336
+  },
+  "tags": {
+    "amenity": "university",
+    "barrier": "fence",
+    "name": "Фармацевтичний факультет ІФНМУ",
+    "name:en": "Faculty of Pharmacy of IFNMU",
+    "name:fr": "Faculté de pharmacie de l'IFNMU",
+    "name:pl": "Wydział Farmaceutyczny IFNMU",
+    "name:ru": "Фармацевтический факультет ИФНМУ",
+    "name:uk": "Фармацевтичний факультет ІФНМУ",
+    "website": "https://www.ifnmu.edu.ua/uk/strukturni-pidrozdili-2/fakultety/farmacevtichnii-fakultet",
+    "wheelchair": "limited",
+    "wheelchair:description": "перший поверх безбар'єрний, інші - ні"
+  }
+},
+{
+  "type": "way",
+  "id": 1163099807,
+  "center": {
+    "lat": 48.9080362,
+    "lon": 24.6959444
+  },
+  "tags": {
+    "addr:housenumber": "128",
+    "addr:street": "вулиця Чорновола",
+    "leisure": "stadium",
+    "name": "Стадіон \"Рух\"",
+    "name:uk": "Стадіон \"Рух\"",
+    "sport": "soccer",
+    "wikidata": "Q2068565",
+    "wikipedia": "uk:Рух (стадіон)"
+  }
+},
+{
+  "type": "way",
+  "id": 1170016540,
+  "center": {
+    "lat": 48.9027222,
+    "lon": 24.6990501
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Віварій ІФНМУ",
+    "name:en": "IFNMU Vivarium",
+    "name:uk": "Віварій ІФНМУ"
+  }
+},
+{
+  "type": "way",
+  "id": 1171324520,
+  "center": {
+    "lat": 48.9199438,
+    "lon": 24.7034951
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра біологічної та медичної хімії імені академіка Г.О. Бабенка ІФНМУ",
+    "name:en": "H. O. Babenko Department of Biological and Medical Chemistry of IFNMU",
+    "name:ru": "Кафедра биологической и медицинской химии имени академика Г. О. Бабенко ИФНМУ",
+    "name:uk": "Кафедра біологічної та медичної хімії імені академіка Г.О. Бабенка ІФНМУ",
+    "operator": "ІФНМУ",
+    "operator:type": "university"
+  }
+},
+{
+  "type": "way",
+  "id": 1179938153,
+  "center": {
+    "lat": 48.9249503,
+    "lon": 24.7028758
+  },
+  "tags": {
+    "amenity": "marketplace"
+  }
+},
+{
+  "type": "way",
+  "id": 1180488894,
+  "center": {
+    "lat": 48.9236139,
+    "lon": 24.7087184
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "tower",
+    "tower:type": "bell_tower"
+  }
+},
+{
+  "type": "way",
+  "id": 1193721511,
+  "center": {
+    "lat": 48.9204572,
+    "lon": 24.7115167
+  },
+  "tags": {
+    "amenity": "university",
+    "education": "university"
+  }
+},
+{
+  "type": "way",
+  "id": 1204150488,
+  "center": {
+    "lat": 48.9191725,
+    "lon": 24.7048534
+  },
+  "tags": {
+    "addr:housenumber": "14",
+    "addr:street": "вулиця Шевченка",
+    "amenity": "university",
+    "email": "office@ksu.ks.ua",
+    "name": "Херсонський державний університет",
+    "name:en": "Kherson State University",
+    "name:uk": "Херсонський державний університет",
+    "phone": "+38 096 310 26 36",
+    "website": "https://www.kspu.edu/",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 1205272075,
+  "center": {
+    "lat": 48.9217569,
+    "lon": 24.6989845
+  },
+  "tags": {
+    "amenity": "university",
+    "contact:email": "fuid@nung.edu.ua",
+    "name": "Інститут гуманітарної підготовки та державного управління ІФНТУНГ",
+    "name:uk": "Інститут гуманітарної підготовки та державного управління ІФНТУНГ",
+    "operator": "ІФНТУНГ",
+    "phone": "+380 342 754741",
+    "website": "https://nung.edu.ua/department/igpdu"
+  }
+},
+{
+  "type": "way",
+  "id": 1206099565,
+  "center": {
+    "lat": 48.9213666,
+    "lon": 24.7061877
+  },
+  "tags": {
+    "addr:housenumber": "10",
+    "addr:street": "вулиця Гетьмана Мазепи",
+    "amenity": "university",
+    "name": "Педагогічний факультет ПНУ",
+    "name:en": "Faculty of Education of PNU",
+    "name:fr": "Faculté de l'éducation de le PNU",
+    "name:pl": "Wydział Pedagogiczny PNU",
+    "name:ru": "Педагогический факультет",
+    "name:uk": "Педагогічний факультет ПНУ"
+  }
+},
+{
+  "type": "way",
+  "id": 1212400929,
+  "center": {
+    "lat": 48.9112589,
+    "lon": 24.7143979
+  },
+  "tags": {
+    "area": "yes",
+    "floating": "no",
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 1279716127,
+  "center": {
+    "lat": 48.9146155,
+    "lon": 24.7437090
+  },
+  "tags": {
+    "layer": "1",
+    "man_made": "bridge"
+  }
+},
+{
+  "type": "way",
+  "id": 1279716129,
+  "center": {
+    "lat": 48.9170683,
+    "lon": 24.7281126
+  },
+  "tags": {
+    "bridge:structure": "beam",
+    "layer": "1",
+    "man_made": "bridge"
+  }
+},
+{
+  "type": "way",
+  "id": 1279944964,
+  "center": {
+    "lat": 48.9076309,
+    "lon": 24.6936803
+  },
+  "tags": {
+    "leisure": "stadium",
+    "name": "Хет-Трик Арена"
+  }
+},
+{
+  "type": "way",
+  "id": 1367409381,
+  "center": {
+    "lat": 48.9104295,
+    "lon": 24.6933639
+  },
+  "tags": {
+    "area": "yes",
+    "man_made": "pier",
+    "surface": "wood"
+  }
+},
+{
+  "type": "way",
+  "id": 1372986251,
+  "center": {
+    "lat": 48.9131441,
+    "lon": 24.6930437
+  },
+  "tags": {
+    "area": "yes",
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 1377260430,
+  "center": {
+    "lat": 48.9378938,
+    "lon": 24.7202003
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Кафедра інфекційних хвороб та ендокринології ІФНМУ",
+    "name:uk": "Кафедра інфекційних хвороб та ендокринології ІФНМУ"
+  }
+},
+{
+  "type": "way",
+  "id": 1512855234,
+  "center": {
+    "lat": 48.9403965,
+    "lon": 24.7108882
+  },
+  "tags": {
+    "bridge": "trestle",
+    "layer": "1",
+    "man_made": "bridge",
+    "name": "Галицький міст"
+  }
+},
+{
+  "type": "way",
+  "id": 1522890099,
+  "center": {
+    "lat": 48.9239447,
+    "lon": 24.7380255
+  },
+  "tags": {
+    "addr:housenumber": "67",
+    "addr:street": "вулиця Гната Хоткевича",
+    "building": "retail",
+    "building:levels": "1",
+    "building:levels:underground": "1",
+    "level": "-1",
+    "name": "ТЦ «Престиж»",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 1522958681,
+  "center": {
+    "lat": 48.9247878,
+    "lon": 24.7435820
+  },
+  "tags": {
+    "addr:housenumber": "19-К",
+    "building": "yes",
+    "name": "ТЦ «Журавель»",
+    "shop": "mall"
+  }
+},
+{
+  "type": "relation",
+  "id": 3775231,
+  "center": {
+    "lat": 48.9130793,
+    "lon": 24.7137727
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Інститут мистецтв",
+    "name:uk": "Інститут мистецтв",
+    "official_name": "Інститут мистецтв Прикарпатського національного унівенрситету ім. Василя Стефаника",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 5133799,
+  "center": {
+    "lat": 48.9400391,
+    "lon": 24.7211584
+  },
+  "tags": {
+    "alt_name": "Івано-Франківський факультет",
+    "amenity": "university",
+    "name": "Прикарпатський юридичний інститут",
+    "name:uk": "Прикарпатський юридичний інститут",
+    "operator": "Одеська юридична академія",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 5138736,
+  "center": {
+    "lat": 48.9226874,
+    "lon": 24.7103438
+  },
+  "tags": {
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "площа Ринок",
+    "name:en": "Rynok Square",
+    "name:uk": "площа Ринок",
+    "place": "square",
+    "surface": "paving_stones",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 5147037,
+  "center": {
+    "lat": 48.9156631,
+    "lon": 24.7099494
+  },
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "Прикарпатський національний університет імені Василя Стефаника",
+    "name:uk": "Прикарпатський національний університет імені Василя Стефаника",
+    "type": "multipolygon",
+    "website": "www.pu.if.ua"
+  }
+},
+{
+  "type": "relation",
+  "id": 7168870,
+  "center": {
+    "lat": 48.9168630,
+    "lon": 24.6964046
+  },
+  "tags": {
+    "man_made": "pier",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 7205648,
+  "center": {
+    "lat": 48.9308363,
+    "lon": 24.6959048
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Національний технічний університет нафти і газу",
+    "name:en": "National University of Oil and Gas",
+    "name:ru": "Национальный технический университет нефти и газа",
+    "name:uk": "Національний технічний університет нафти і газу",
+    "type": "multipolygon",
+    "website": "https://nung.edu.ua/"
+  }
+},
+{
+  "type": "relation",
+  "id": 7460534,
+  "center": {
+    "lat": 48.9243101,
+    "lon": 24.7112489
+  },
+  "tags": {
+    "amenity": "marketplace",
+    "landuse": "retail",
+    "loc_name": "П'ятачок",
+    "name": "Речовий ринок",
+    "name:uk": "Речовий ринок",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 7696052,
+  "center": {
+    "lat": 48.9439949,
+    "lon": 24.7321826
+  },
+  "tags": {
+    "leisure": "stadium",
+    "name": "Стадіон імені Героїв Пожежних",
+    "name:uk": "Стадіон імені Героїв Пожежних",
+    "opening_hours": "07:00-22:00",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 14044479,
+  "center": {
+    "lat": 48.9229233,
+    "lon": 24.7088971
+  },
+  "tags": {
+    "highway": "pedestrian",
+    "name": "майдан Шептицького",
+    "name:pl": "plac Szeptyckiego",
+    "name:uk": "майдан Шептицького",
+    "place": "square",
+    "surface": "paving_stones",
+    "type": "multipolygon",
+    "wikidata": "Q3087661",
+    "wikipedia": "uk:Майдан Шептицького"
+  }
+},
+{
+  "type": "relation",
+  "id": 16806760,
+  "center": {
+    "lat": 48.9063414,
+    "lon": 24.7020294
+  },
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "landuse": "education",
+    "name": "Івано-Франківський національний медичний університет",
+    "name:ar": "أكاديمية إيفانو فرانكوفسك الطبية",
+    "name:de": "Nationale Medizinische Universität Iwano-Frankiwsk",
+    "name:en": "Ivano-Frankivsk National Medical University",
+    "name:es": "Universidad Nacional de Medicina de Ivano-Frankivsk",
+    "name:fr": "Université nationale de médecine d'Ivano-Frankivsk",
+    "name:hi": "इवानो-फ्रैंकविस्क नेशनल मेडिकल यूनिवर्सिटी",
+    "name:ka": "ივანო-ფრანკივსკის ეროვნული სამედიცინო უნივერსიტეტი",
+    "name:pl": "Iwano-Frankiwski Narodowy Uniwersytet Medyczny",
+    "name:ru": "Ивано-Франковский национальный медицинский университет",
+    "name:uk": "Івано-Франківський національний медичний університет",
+    "type": "site",
+    "website": "https://ifnmu.edu.ua/",
+    "wikidata": "Q4195890",
+    "wikipedia": "uk:Івано-Франківський національний медичний університет"
+  }
+},
+{
+  "type": "relation",
+  "id": 17289874,
+  "center": {
+    "lat": 48.9211908,
+    "lon": 24.7004673
+  },
+  "tags": {
+    "amenity": "marketplace",
+    "landuse": "retail",
+    "name": "Ринок «Південний»",
+    "name:en": "Market \"Southern\"",
+    "name:uk": "Ринок «Південний»",
+    "type": "multipolygon"
+  }
+}
+
+  ]
+}

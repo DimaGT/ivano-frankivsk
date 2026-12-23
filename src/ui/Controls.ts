@@ -1,0 +1,22 @@
+import type { Input } from '../car/DriftPhysics';
+/** клавіатура (за фізичним кодом — працює і з українською розкладкою), геймпад, тач */
+export class Controls {
+  input: Input = { throttle: 0, brake: 0, steer: 0, handbrake: false }; keys = new Set<string>(); lookBack = false; onKey: (code: string) => void = () => { }; touch = 'ontouchstart' in window || new URLSearchParams(location.search).has('touch'); private t = { steer: 0, gas: 0, brake: 0, hb: false }; private pad: boolean[] = [];
+  constructor(root: HTMLElement) {
+    addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat || e.metaKey || e.ctrlKey) return; this.keys.add(e.code); this.onKey(e.code); }); addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear());
+    if (this.touch) this.buildTouch(root);
+  }
+  private buildTouch(root: HTMLElement) {
+    const d = document.createElement('div'); d.id = 'touch'; d.innerHTML = '<div id="stick"><i></i></div><div id="pads"><button data-k="hb">РУЧНИК</button><button data-k="brake">ГАЛЬМО</button><button data-k="gas">ГАЗ</button></div><div id="tools"><button data-c="KeyC" aria-label="Камера"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button data-c="KeyR" aria-label="Повернути на дорогу"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.6 10A7.5 7.5 0 1 1 5 14"/></svg></button><button data-c="KeyT" aria-label="Час доби"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></button></div>'; root.append(d); const st = d.querySelector<HTMLElement>('#stick')!, kn = st.querySelector('i')!;
+    const mv = (e: PointerEvent) => { const r = st.getBoundingClientRect(), v = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width * .36))); this.t.steer = -Math.sign(v) * Math.abs(v) ** 1.25; kn.style.transform = `translateX(${v * r.width * .32}px)`; }; const up = () => { this.t.steer = 0; kn.style.transform = ''; };
+    st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); mv(e); }); st.addEventListener('pointermove', e => { if (st.hasPointerCapture(e.pointerId)) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    d.querySelectorAll<HTMLElement>('#tools button').forEach(b => b.addEventListener('click', () => this.onKey(b.dataset.c!))); d.querySelectorAll<HTMLElement>('#pads button').forEach(b => { const set = (v: boolean) => { const k = b.dataset.k!; if (k === 'hb') this.t.hb = v; else (this.t as any)[k] = v ? 1 : 0; b.classList.toggle('on', v); }; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); set(true); }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => set(false)); }); d.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  update(dt: number, speed: number) {
+    const k = this.keys, h = (...c: string[]) => c.some(x => k.has(x)), i = this.input; let tgt = (h('KeyA', 'ArrowLeft') ? 1 : 0) - (h('KeyD', 'ArrowRight') ? 1 : 0), th = h('KeyW', 'ArrowUp') ? 1 : 0, br = h('KeyS', 'ArrowDown') ? 1 : 0, hb = h('Space'), analog = false; this.lookBack = h('KeyQ', 'KeyB');
+    if (this.touch) { if (this.t.steer) { tgt = this.t.steer; analog = true; } th = Math.max(th, this.t.gas); br = Math.max(br, this.t.brake); hb ||= this.t.hb; }
+    const gp = navigator.getGamepads?.().find(g => g && g.mapping === 'standard'); if (gp) { const x = gp.axes[0]; if (Math.abs(x) > .1) { tgt = -Math.sign(x) * ((Math.abs(x) - .1) / .9) ** 1.4; analog = true; } th = Math.max(th, gp.buttons[7].value); br = Math.max(br, gp.buttons[6].value); hb ||= gp.buttons[0].pressed || gp.buttons[5].pressed; this.lookBack ||= gp.buttons[4].pressed; [[3, 'KeyR'], [2, 'KeyC'], [9, 'Escape'], [8, 'KeyM']].forEach(([b, c]) => { const v = gp.buttons[b as number]?.pressed; if (v && !this.pad[b as number]) this.onKey(c as string); this.pad[b as number] = v; }); }
+    // цифрове кермо згладжуємо: швидше повертається/перекладається, ніж набирає
+    const rate = analog ? 14 : tgt === 0 ? 7.5 : Math.sign(tgt) !== Math.sign(i.steer) && i.steer ? 11 : 5.2 - Math.min(2, speed * .05); const d = tgt - i.steer; i.steer += Math.max(-rate * dt, Math.min(rate * dt, d)); i.throttle = th; i.brake = br; i.handbrake = hb;
+  }
+}

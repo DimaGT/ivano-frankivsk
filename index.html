@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>IF DRIFT</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1020'/><path d='M6 24C12 23 21 19 25 8' stroke='%23ffb06a' stroke-width='3.4' fill='none' stroke-linecap='round'/><path d='M12 26c6-2 12-6 15-13' stroke='%235ab0ff' stroke-width='3.4' fill='none' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="/src/ui/style.css">
+</head>
+<body class="menu">
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="place"><span id="street"></span><small id="rec"></small></div>
+  <div id="total">Рахунок <b>0</b></div>
+  <div id="drift"><span id="mul">×1</span><span id="pts">0</span></div>
+  <div id="quest"></div>
+  <div id="feed" aria-live="polite"></div>
+  <canvas id="mini" title="Карта (M)"></canvas>
+  <div id="dash"><div id="ang"><i></i></div><div><div id="speed"><b>0</b><span>км/год</span></div><div id="rpm"><i></i></div></div><div id="gear">N</div></div>
+  <button id="menuBtn" aria-label="Меню">Меню</button>
+</div>
+<div id="bigmap"><canvas></canvas><p>Клацни на карту, щоб перенестись. <b>★</b> — детально відтворені місця, <i>●</i> — магазини з вивісками, сині кільця — дрифт-зони, червоні квадратики — подарунки. Коліщатко змінює масштаб, M закриває.</p><button id="mapClose">Закрити</button></div>
+<div id="splash">
+  <div class="card">
+    <h1>IF&nbsp;DRIFT</h1>
+    <p class="sub">Івано-Франківськ, зима</p>
+    <button id="go" disabled>Завантаження міста…</button>
+    <div class="row"><label>Старт</label><div id="spots" class="seg"></div></div>
+    <div class="row"><label>Колір M3</label><div id="paints"></div></div>
+    <div class="row"><label>Час</label><div id="tod" class="seg"></div></div>
+    <div class="row"><label>Трафік</label><div id="traf" class="seg"></div></div>
+    <div class="row"><label>Графіка</label><div id="gfx" class="seg"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
+    <p id="progress"></p>
+    <dl id="keys"><dt>W S A D</dt><dd>газ, гальмо, кермо</dd><dt>Пробіл</dt><dd>ручне гальмо</dd><dt>R</dt><dd>скинути авто</dd><dt>C</dt><dd>камера</dd><dt>V</dt><dd>вид із салону</dd><dt>M</dt><dd>карта міста</dd><dt>N</dt><dd>звук</dd><dt>T</dt><dd>час доби</dd></dl>
+  </div>
+</div>
+<footer>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, рельєф: <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM" target="_blank" rel="noopener">Copernicus DEM</a>, модель M3: <a href="https://sketchfab.com/3d-models/2015-bmw-m3-f80-547ab5f3b534473fbef71404bae708c5" target="_blank" rel="noopener">Ddiaz Design</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "if-drift",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "map:download": "node tools/download.mjs",
+    "map:terrain": "node tools/terrain.mjs",
+    "sound:build": "node tools/sound.mjs",
+    "map:build": "node tools/preprocess.mjs"
+  },
+  "dependencies": {
+    "earcut": "^3.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/earcut": "^3.0.0",
+    "@types/three": "^0.188.0",
+    "clipper-lib": "^6.4.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
