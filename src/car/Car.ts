@@ -9,7 +9,7 @@ const GH = [0, .12, .05, .12], RIDE = .034; // кліренс: шина не т�
 export class Car {
   phys = new DriftPhysics(); spot: THREE.SpotLight; red: THREE.PointLight; group: THREE.Group; private hb = false;
   surfs: Surface[] = [0, 1, 2, 3].map(() => ({ mu: 1, drag: 0, kind: 0 })); wheelPos = [0, 1, 2, 3].map(() => new THREE.Vector3());
-  private prev = { x: 0, z: 0, h: 0 }; private hy = [0, 0, 0, 0]; private vy = [0, 0, 0, 0]; private roll = 0; private rollV = 0; private pitch = 0; private pitchV = 0; private rot = [0, 0]; private jolt = 0; brake = 0; /** 0–1, розігрів задніх шин: від нього йде дим */ heat = 0;
+  private prev = { x: 0, z: 0, h: 0 }; private hy = [0, 0, 0, 0]; private vy = [0, 0, 0, 0]; private roll = 0; private pitch = 0; private kinds = [0, 0, 0, 0]; /** наїзд на бордюр чи сніговий вал */ onBump: (k: number) => void = () => { }; private rot = [0, 0]; private jolt = 0; brake = 0; /** 0–1, розігрів задніх шин: від нього йде дим */ heat = 0;
   constructor(scene: THREE.Scene, public model: CarModel) {
     this.group = model.root;
     scene.add(this.group);
@@ -30,8 +30,10 @@ export class Car {
     if (!p.burnout && (p.speed > .5 || inp.throttle > .1)) { p.vx -= 9.81 * g.x / 60; p.vz -= 9.81 * g.z / 60; } // тяжіння вздовж схилу; на місці авто тримає гальмо
     this.brake = p.reverse ? (inp.throttle > .1 ? 1 : 0) : inp.brake; const dt = 1 / 60;
     // підвіска: пружина-демпфер для крену/тангажу/ходу коліс
-    const rt = THREE.MathUtils.clamp(-p.ay * .0027, -.022, .022), pt = THREE.MathUtils.clamp(-p.ax * .0014, -.010, .010);
-    this.rollV += ((rt - this.roll) * 130 - this.rollV * 13) * dt; this.roll += this.rollV * dt; this.pitchV += ((pt - this.pitch) * 140 - this.pitchV * 13) * dt; this.pitch += this.pitchV * dt;
+    // крен і кивок рахує сама фізика (та ж вага, що змінює зчеплення), тут лише кут кузова
+    const rt = THREE.MathUtils.clamp(-p.roll * .0044, -.046, .046), pt = THREE.MathUtils.clamp(-p.pitch * .0034, -.022, .034);
+    this.roll += (rt - this.roll) * .5; this.pitch += (pt - this.pitch) * .5;
+    let hop = 0; for (let i = 0; i < 4; i++) { const k = this.surfs[i].kind; if (k !== this.kinds[i]) { if ((k === 1 || k === 3 || this.kinds[i] === 1) && p.speed > 5) { hop = Math.max(hop, Math.min(1, p.speed / 22)); this.vy[i] += .5 + p.speed * .02; } this.kinds[i] = k; } } if (hop) { p.vx *= 1 - .012 * hop; p.vz *= 1 - .012 * hop; this.onBump(hop); }
     for (let i = 0; i < 4; i++) { const k = this.surfs[i].kind, rough = (k === 1 ? .035 : k === 3 ? .008 : .003) * Math.min(1, p.speed / 10), w = this.wheelPos[i], n = Math.sin(w.x * 2.1 + Math.sin(w.z * 1.7) * 2) * Math.sin(w.z * 2.6 + w.x) * rough, t = GH[k] + n; this.vy[i] += ((t - this.hy[i]) * 900 - this.vy[i] * 42) * dt; this.hy[i] += this.vy[i] * dt; }
     const dry = this.surfs[2].kind === 0 || this.surfs[2].kind === 3, hot = dry ? THREE.MathUtils.clamp((p.rearSlide - 3) / 8, 0, 1) : 0; this.heat = THREE.MathUtils.clamp(this.heat + (hot > .05 ? hot * dt / (p.burnout ? .7 : 1.5) : -dt / 2), 0, 1);
     if (p.impact > 2) this.jolt = Math.min(1, p.impact / 12);

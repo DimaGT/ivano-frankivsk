@@ -7,8 +7,11 @@ import { placeObjects } from './objects.mjs';
 import { PASS } from './passports.mjs';
 import { placeFences } from './fences.mjs';
 import { trafficGraph } from './traffic.mjs';
+import { MAIN, placeCentre } from './centre.mjs';
+import { placeSignals } from './signals.mjs';
+import { placePower, placeWires } from './wires.mjs';
 /** кольори справжніх фасадів за фото Wikimedia Commons (id контуру OSM -> [r, g, b, поверхи]) */ const FACADE = JSON.parse(fs.readFileSync(new URL('../data/facades.json', import.meta.url)));
-import { H, setHeights, prepBridge, project, along, len, DS } from '../src/map/heights.ts';
+import { H, setHeights, prepBridge, project, along, len, deckOff, DS } from '../src/map/heights.ts';
 
 const LAT0 = 48.9226, LON0 = 24.7111, CH = 500, S = 100;
 const MLAT = 111320, MLON = 111320 * Math.cos(LAT0 * Math.PI / 180);
@@ -78,7 +81,7 @@ for (const e of raw.elements) {
     const x = X(e), z = Z(e);
     if (t.natural === 'tree') treesRaw.push([x, z]);
     if (t.highway === 'crossing') crossings.push([x, z]);
-    if (t.highway === 'traffic_signals') signals.push([x, z]);
+    if (t.highway === 'traffic_signals') signals.push([x, z, t]);
     continue;
   }
   const rings = e.type === 'relation' ? (e.members ? ringsOf(e) : []) : e.geometry ? [geo(e.geometry)] : [];
@@ -98,7 +101,7 @@ for (const e of raw.elements) {
         else if (t.oneway === 'yes' && h[0] < 3) w = 7.6;
         if (t.width && h[0] < 5) w = Math.max(w * 0.8, Math.min(18, parseFloat(t.width) || w));
         const br = t.bridge && t.bridge !== 'no' && h[0] < 4 && polyLen(p) > 30 ? bridges.push({ p, w, foot: 0, c: h[0], n: t.name || '', id: e.id }) - 1 : -1;
-        roads.push({ br, p, ids: e.nodes, c: h[0], w, n: nameId(t.name), one: t.oneway === 'yes' || t.junction === 'roundabout' ? 1 : 0, lanes, round: t.junction === 'roundabout', pr: PRIORITY.test(t.name || '') });
+        roads.push({ br, p, ids: e.nodes, c: h[0], w, n: nameId(t.name), one: t.oneway === 'yes' || t.junction === 'roundabout' ? 1 : 0, lanes, round: t.junction === 'roundabout', tw: t.trolley_wire && t.trolley_wire !== 'no' ? 1 : 0, mn: MAIN.test(t.name || '') && h[0] < 6, pr: PRIORITY.test(t.name || '') });
       } else if (FOOT[t.highway] && t.bridge && t.bridge !== 'no' && t.highway !== 'steps' && e.id !== 88299810 && polyLen(p) > 14) bridges.push({ p, w: t.highway === 'cycleway' ? 3 : 3.2, foot: 1, c: 9, n: t.name || '', id: e.id });
       else if (FOOT[t.highway] && !under && t.indoor !== 'yes' && e.id !== 88299810) foots.push({ p, w: FOOT[t.highway], park: 0 });
     }
@@ -159,10 +162,10 @@ for (const b of bridges) { if (b.drop) continue; prepBridge(b.o = { p: b.p.flatM
 }
 for (const r of roads) if (r.bo) r.br = r.bo.gi;
 
-const rg = new Grid(20), bg = new Grid(20), prg = new Grid(40);
+const rg = new Grid(20), bg = new Grid(20), prg = new Grid(40), mng = new Grid(40);
 for (const r of roads) for (let i = 1; i < r.p.length; i++) {
   const o = { x0: r.p[i - 1][0], z0: r.p[i - 1][1], x1: r.p[i][0], z1: r.p[i][1], r };
-  rg.add(o.x0, o.z0, o.x1, o.z1, o); if (r.pr) prg.add(o.x0, o.z0, o.x1, o.z1, o);
+  rg.add(o.x0, o.z0, o.x1, o.z1, o); if (r.pr) prg.add(o.x0, o.z0, o.x1, o.z1, o); if (r.mn) mng.add(o.x0, o.z0, o.x1, o.z1, o);
 }
 const roadGap = (x, z, R = 14, skip) => { let d = 99; for (const s of rg.near(x, z, R)) if (s.r !== skip) d = Math.min(d, segD(x, z, s) - s.r.w / 2); return d; };
 const bldGap = (x, z, R = 6) => { let d = 99; for (const s of bg.near(x, z, R)) d = Math.min(d, segD(x, z, s)); return d; };
@@ -194,6 +197,8 @@ for (const b of buildings) {
   let lv = parseFloat(t['building:levels']) || 0;
   let prDist = 99; for (const q of [...p, [cx, cz]]) for (const s of prg.near(q[0], q[1], 24)) prDist = Math.min(prDist, segD(q[0], q[1], s));
   const pr = prDist < 22 || PRIORITY.test(t['addr:street'] || '');
+  let mnDist = 99; if (!pr && D < 1300) for (const q of [...p, [cx, cz]]) for (const s of mng.near(q[0], q[1], 22)) mnDist = Math.min(mnDist, segD(q[0], q[1], s) - s.r.w / 2);
+  const main = mnDist < 15 || D < 1300 && MAIN.test(t['addr:street'] || '');
   const church = /church|cathedral|chapel|temple/.test(k) || (t.amenity === 'place_of_worship' && A > 80);
   let st;
   if (church) st = 4;
@@ -218,7 +223,7 @@ for (const b of buildings) {
     kind = 40; h = ps.h; let L = 0, a = 0; p.forEach((q, i) => { const w = p[(i + 1) % p.length], l = Math.hypot(w[0] - q[0], w[1] - q[1]); if (l > L) { L = l; a = Math.atan2(w[1] - q[1], w[0] - q[0]); } }); const ext = a => { const u = p.map(q => q[0] * Math.cos(a) + q[1] * Math.sin(a)); return [Math.min(...u), Math.max(...u)]; }; let A0 = a; if (ps.a) A0 = ps.a[0] * Math.PI / 180; else { const [m, M] = ext(a), [m2, M2] = ext(a + Math.PI / 2); if (M2 - m2 > M - m) A0 = a + Math.PI / 2; } if (ps.t === 'c' && !ps.a && Math.cos(A0) > 0) A0 += Math.PI; const [u0, u1] = ext(A0), [v0, v1] = ext(A0 + Math.PI / 2), u = (u0 + u1) / 2, v = (v0 + v1) / 2; b.ps = { x: u * Math.cos(A0) - v * Math.sin(A0), z: u * Math.sin(A0) + v * Math.cos(A0), a: A0, ps };
   }
   const flat = st === 2 || st === 3 || (st === 6 && A > 60) || (st === 0 && A > 700) || t['roof:shape'] === 'flat';
-  const o = { p, h, lv, st, kind, pr: pr ? 1 : 0, roof: flat ? 0 : 1, seed: Math.floor(H * 255), cx, cz, A, shop: st === 1 && (pr || D < 450 || t.shop) ? 1 : st === 3 ? 1 : 0, name: t.name, lm, ps: b.ps, cw: FC?.slice(0, 3) };
+  const o = { p, h, lv, st, kind, pr: pr ? 1 : main && st === 1 ? 2 : 0, roof: flat ? 0 : 1, seed: Math.floor(H * 255), cx, cz, A, shop: st === 1 && (pr || D < 450 || t.shop) ? 1 : st === 3 ? 1 : 0, name: t.name, lm, ps: b.ps, cw: FC?.slice(0, 3) };
   outB.push(o);
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) bg.add(p[j][0], p[j][1], p[i][0], p[i][1], { x0: p[j][0], z0: p[j][1], x1: p[i][0], z1: p[i][1], b: o, i });
 }
@@ -380,12 +385,12 @@ for (const r of roads) {
   }
 }
 
-// ---------- переходи та світлофори ----------
+// ---------- переходи ----------
 const zg = [];
-for (const [kind, list] of [['cross', crossings], ['sig', signals]]) for (const [x, z] of list) {
+for (const [x, z] of crossings) {
   if (!inBounds(x, z)) continue; let best = null, bd = 1.5; for (const s of rg.near(x, z, 3)) if (s.r.c < 4) { const d = segD(x, z, s); if (d < bd) { bd = d; best = s; } }
-  if (!best) continue; if (kind === 'cross' && zg.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue; if (kind === 'cross') zg.push([x, z]);
-  const a = Math.atan2(best.x1 - best.x0, best.z1 - best.z0); C(x, z)[kind].push([x, z, a, best.r.w]);
+  if (!best || zg.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue; zg.push([x, z]);
+  const a = Math.atan2(best.x1 - best.x0, best.z1 - best.z0); C(x, z).cross.push([x, z, a, best.r.w]);
 }
 
 // ---------- оздоблення озера, вивіски мереж, ялини біля медуніверситету ----------
@@ -421,13 +426,23 @@ for (const b of outB) if (b.ps?.ps.sg) { // напис на стіні, що д�
   const [t, pal, w, h, y] = b.ps.ps.sg; let best = null; b.p.forEach((q, i) => { const a = b.p[(i + b.p.length - 1) % b.p.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < w * .8) return; const mx = (a[0] + q[0]) / 2, mz = (a[1] + q[1]) / 2, nx = (q[1] - a[1]) / L, nz = -(q[0] - a[0]) / L; let g = 99; for (let d = 2; d < 60; d += 4) { const e = roadGap(mx + nx * d, mz + nz * d, 26); if (e < 3) { g = d; break; } } if (inBuilding(mx + nx * 3, mz + nz * 3)) return; const s = g - Math.min(L, 40) * .5; if (!best || s < best.s) best = { s, x: mx + nx * .35, z: mz + nz * .35, a: Math.atan2(nx, nz), L }; }); if (best) { signs.s.push([best.x, best.z, best.a, y, Math.min(w, best.L - .4), h, t, palIndex(pal), 0]); if (b.ps.ps.t === 'm' || b.ps.ps.cl) { const k = 1.35 / .35, dx = best.x + Math.sin(best.a) * (k - 1) * .35 - b.ps.x, dz = best.z + Math.cos(best.a) * (k - 1) * .35 - b.ps.z, c = Math.cos(b.ps.a), s = Math.sin(b.ps.a); signs.s.at(-1)[0] += Math.sin(best.a) * 1; signs.s.at(-1)[1] += Math.cos(best.a) * 1; b.ps = { ...b.ps, ps: { ...b.ps.ps, fr: [+(dx * c + dz * s).toFixed(2), +(-dx * s + dz * c).toFixed(2)] } }; } } }
 const objs = placeObjects(JSON.parse(fs.readFileSync(new URL('data/poi_all.json', root))).elements, { center, inBounds, inBuilding, roadGap, bldGap, rg, put, roofs, pal: palIndex, sign: s => signs.s.push(s), onDeck: (x, z) => brOut.some(b => { const q = project(b, x, z); return !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 1; }) });
 const onDeck = (x, z) => brOut.some(b => { const q = project(b, x, z); return !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 1; }), towers = []; for (const c of chunks.values()) for (const e of c.ex || []) if (e[3] === 28) towers.push(e);
-objs.clr.push(...placeFences(JSON.parse(fs.readFileSync(new URL('data/geo_extra.json', root))).elements, { X, Z, C, inBounds, inBuilding, roadGap, bldGap, onDeck, under: onDeck, put, towers, lampOK, putLamp, foot: (x, z) => footGap(x, z) < .4,
+const fen = placeFences(JSON.parse(fs.readFileSync(new URL('data/geo_extra.json', root))).elements, { X, Z, C, inBounds, inBuilding, roadGap, bldGap, onDeck, under: onDeck, put, towers, lampOK, putLamp, foot: (x, z) => footGap(x, z) < .4,
   near: (x, z) => { let b = null; for (const s of rg.near(x, z, 14)) { const d = segD(x, z, s) - s.r.w / 2; if (!b || d < b.d) { const dx = s.x1 - s.x0, dz = s.z1 - s.z0, L = Math.hypot(dx, dz) || 1, sd = Math.sign((x - s.x0) * -dz + (z - s.z0) * dx) || 1; b = { d, v: [dz / L * sd, -dx / L * sd, d] }; } } return b ? b.v : [1, 0, 9]; },
-  addCar: (x, z, a, col, poly) => { const fx = Math.sin(a), fz = Math.cos(a); for (const o of [-2.2, 0, 2.2]) { const px = x + fx * o, pz = z + fz * o; if (!inBounds(px, pz) || !inPoly(px, pz, poly) || inBuilding(px, pz) || bldGap(px, pz) < .7 || roadGap(px, pz) < .6 || objs.clr.some(q => Math.hypot(q[0] - px, q[1] - pz) < q[2])) return false; } if ([...cg.near(x, z, 2.4)].some(q => Math.hypot(q[0] - x, q[1] - z) < 2.4)) return false; const c = [x, z, a, col]; cg.add(x, z, x, z, c); C(x, z).cars.push(c); nc++; return true; } }));
+  addCar: (x, z, a, col, poly) => { const fx = Math.sin(a), fz = Math.cos(a); for (const o of [-2.2, 0, 2.2]) { const px = x + fx * o, pz = z + fz * o; if (!inBounds(px, pz) || !inPoly(px, pz, poly) || inBuilding(px, pz) || bldGap(px, pz) < .7 || roadGap(px, pz) < .6 || objs.clr.some(q => Math.hypot(q[0] - px, q[1] - pz) < q[2])) return false; } if ([...cg.near(x, z, 2.4)].some(q => Math.hypot(q[0] - x, q[1] - z) < 2.4)) return false; const c = [x, z, a, col]; cg.add(x, z, x, z, c); C(x, z).cars.push(c); nc++; return true; } }); objs.clr.push(...fen.clr);
+for (const [a, b] of placePower(fen.power, towers, { inBounds, clear: (x, z) => !inBuilding(x, z) && bldGap(x, z) > 2.4 && roadGap(x, z) > 2.4 && !onDeck(x, z), add: (x, z) => { put(x, z, 0, 28, 26); objs.clr.push([x, z, 4]); return C(x, z).ex.at(-1); } })) (C((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).pw ||= []).push([a, b]);
 towers.forEach(t => { t[2] = +t[2].toFixed(3); });
 for (const c of chunks.values()) { // нічого не росте і не стоїть крізь пам'ятки, вивіски й фонтани
   const bad = ([x, z, , , , y]) => !(y > .05) && brOut.some(b => !b.foot && x > b.bb[0] - 12 && x < b.bb[2] + 12 && z > b.bb[1] - 12 && z < b.bb[3] + 12 && (q => !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 2.5)(project(b, x, z))) || objs.clr.some(o => Math.abs(o[0] - x) < 20 && Math.hypot(o[0] - x, o[1] - z) < o[2]) || EXTRA.some(e => e[3] > 2 && Math.hypot(e[0] - x, e[1] - z) < 10) || [...bg.near(x, z, 6)].some(s => s.b.kind >= 10 && segD(x, z, s) < 4.2) || (Math.hypot(x + 1741.1, z - 1073.6) < 30 && Math.abs((x + 1741.1) * -Math.sin(.9547) + (z - 1073.6) * Math.cos(.9547)) < 3); c.trees = c.trees.filter(t => !bad(t)); c.cars = c.cars.filter(t => !bad(t)); c.lamps = c.lamps.filter(t => !bad(t));
 }
+// ---------- світлофори, контактна мережа, гірлянди: лише там, де є вільний тротуар або стіна ----------
+const posts = [], small = new Grid(10); for (const c of chunks.values()) for (const e of c.ex || []) if (e[3] !== 6 && e[3] !== 2) small.add(e[0], e[1], e[0], e[1], e);
+const free = (x, z, r) => roadGap(x, z) >= r && !inBuilding(x, z) && bldGap(x, z) > .3 && ![...lg.near(x, z, 1)].some(l => Math.hypot(l[0] - x, l[1] - z) < .7) && ![...tg.near(x, z, 1.2)].some(t => Math.hypot(t[0] - x, t[1] - z) < 1) && ![...cg.near(x, z, 4)].some(c => { const s = Math.sin(c[2]), k = Math.cos(c[2]), dx = x - c[0], dz = z - c[1]; return Math.abs(dx * s + dz * k) < 2.7 && Math.abs(dx * k - dz * s) < 1.25; }) && ![...small.near(x, z, 3)].some(e => Math.hypot(e[0] - x, e[1] - z) < 1.1) && !objs.clr.some(o => Math.abs(o[0] - x) < o[2] && Math.hypot(o[0] - x, o[1] - z) < o[2]) && !posts.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.2);
+for (const s of placeSignals(signals, { roads, inBounds, onDeck, free })) { C(s[0], s[1]).sig.push(s); posts.push(s); }
+const wires = placeWires({ roads, names, bg, inBounds, free: (x, z, r) => free(x, z, r) && !onDeck(x, z), gap: roadGap, deck: (r, x, z) => { const b = brOut[r.br], q = project(b, x, z); return Math.max(0, deckOff(b, q.s, x, z)); }, sideOf: r => brOut[r.br].sw - .3 });
+for (const p of wires.poles) { (C(p[0], p[1]).po ||= []).push(p); posts.push(p); }
+for (const w of wires.lines) { let cur = null, last = null; for (let i = 1; i < w.length; i++) { const a = w[i - 1], b = w[i], c = C((a[0] + b[0]) / 2, (a[2] + b[2]) / 2); if (c !== last) { (c.wl ||= []).push(cur = [a]); last = c; } cur.push(b); } }
+for (const [a, b, y] of wires.garlands) (C((a[0] + b[0]) / 2, (a[2] + b[2]) / 2).gl ||= []).push([a, b, y]);
+placeCentre({ roads, names, chunks, C, at, roadGap, bldGap, inBuilding, inBounds, crossings, posts });
 console.log({ lakeLamps: nLake, benches: nBench, edge: nEdge, shops: shops.length, signs: shops.filter(s => s[3]).length, landmarks: outB.filter(b => b.lm).length, piers: [...chunks.values()].flatMap(c => c.ex || []).filter(e => e[3] === 2).length });
 
 // ---------- запис ----------
@@ -446,9 +461,10 @@ for (const [key, c] of chunks) {
     r: c.r.map(r => [cm(r.p), +r.w.toFixed(1), r.c, r.n]),
     d: c.d.map(d => [cm(d.p), +d.w.toFixed(1), d.c, d.one, d.l, +d.s.toFixed(1), d.f, d.pre ? P(d.pre) : 0, d.post ? P(d.post) : 0, d.br ?? -1]),
     lamps: c.lamps.map(l => P(l, +l[2].toFixed(2), +l[3].toFixed(2), l[4], +l[5].toFixed(2))), trees: c.trees.map(t => P(t, t[2], +t[3].toFixed(2))),
-    cross: c.cross.map(t => P(t, +t[2].toFixed(3), t[3])), sig: c.sig.map(t => P(t, +t[2].toFixed(3), t[3])), cars: c.cars.map(t => P(t, +t[2].toFixed(3), t[3])),
+    cross: c.cross.map(t => P(t, +t[2].toFixed(3), t[3])), sig: c.sig.map(t => P(t, +t[2].toFixed(3), 0)), cars: c.cars.map(t => P(t, +t[2].toFixed(3), t[3])),
   };
-  if (c.fn) o.fn = c.fn.map(f => [...P(f[0]), ...P(f[1]), f[2], f[3]]); if (c.pw) o.pw = c.pw.map(f => [...P(f[0]), ...P(f[1])]);
+  if (c.kn) o.kn = c.kn.map(q => P(q, +q[2].toFixed(3), q[3])); const P3 = q => [...P([q[0], q[2]]).slice(0, 1), Math.round(q[1] * 100), ...P([q[0], q[2]]).slice(1)]; if (c.po) o.po = c.po.map(q => P(q, +q[2].toFixed(2), +q[3].toFixed(2))); if (c.wl) o.wl = c.wl.map(w => w.flatMap(P3)); if (c.gl) o.gl = c.gl.map(g => [...P3(g[0]), ...P3(g[1]), Math.round(g[2] * 100)]);
+  if (c.fn) o.fn = c.fn.map(f => [...P(f[0]), ...P(f[1]), f[2], f[3]]); if (c.pw) o.pw = c.pw.map(f => [...P(f[0], +f[0][2].toFixed(3)), ...P(f[1], +f[1][2].toFixed(3))]);
   const s = JSON.stringify(o); total += s.length; fs.writeFileSync(new URL(key + '.json', dir), s); list.push(key);
 }
 const map = roads.filter(r => r.c !== 4 || r.L[r.L.length - 1] > 60).map(r => [r.p.flatMap(q => [Math.round(q[0]), Math.round(q[1])]), r.c, r.n]);

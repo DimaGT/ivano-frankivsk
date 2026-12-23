@@ -13,6 +13,23 @@ vec3 snowCol(vec2 p){ float a=fbm(p*.16),b=fbm(p*1.3+9.); return mix(vec3(.36,.4
 float glint(vec3 wp,vec3 V){ vec2 g=floor(wp.xz*45.); float r=h21(g); return step(.992,r)*pow(max(0.,sin(r*900.+dot(V,vec3(31.,17.,23.))*6.)),6.); }
 vec3 bumpN(vec2 p,float s,float amp){ float e=.06; float a=fbm(p*s),b=fbm((p+vec2(e,0.))*s),c=fbm((p+vec2(0.,e))*s); return normalize(vec3((a-b)*amp/e,1.,(a-c)*amp/e)); }
 `;
+/** вітрина з глибиною: манекени, стелажі з товаром або столики з лампами. o — точка на склі, r — промінь усередину */
+const SHOPFN = /* glsl */`
+vec3 shopIn(vec3 o,vec3 r,float cw,float fh,float id,float ty,vec3 tint){
+  vec3 bx=vec3(cw,fh,4.2); vec3 tt=(step(0.,r)*bx-o)/r; float t=min(tt.x,min(tt.y,tt.z)); vec3 h=o+r*t; float a1=fract(id*13.7),a2=fract(id*41.3);
+  vec3 wc=ty<1.5?mix(vec3(.50,.44,.38),vec3(.30,.33,.36),step(.6,a1)):ty<2.5?mix(vec3(.36,.20,.11),vec3(.14,.22,.18),step(.55,a1)):vec3(.52,.56,.58);
+  if(tt.z<=t+1e-4){ // задня стіна: полиці з товаром
+    vec2 g=vec2(h.x/.30,h.y/.44); vec2 c=floor(g),f=fract(g); float q=h21(c+id*37.); vec3 pc=mix(vec3(.62,.55,.46),.45+.35*cos(6.283*(q+vec3(0.,.33,.67))),.55)*(.55+.6*fract(q*7.)); float it=step(.09,f.x)*step(f.x,.91)*step(.08,f.y)*step(f.y,.3+.55*h21(c+3.))*step(h.y,fh*.62)*step(.44,h.y)*step(.15,q); wc=mix(wc*(1.-.35*step(h.y,fh*.64)),pc,it*.9); wc*=1.-.55*step(f.y,.07)*step(h.y,fh*.64); }
+  else if(tt.y<=t+1e-4){ if(r.y>0.){ vec2 q=abs(fract(h.xz/vec2(1.1,1.2))-.5); wc=vec3(.30)+vec3(5.)*smoothstep(.13,.07,length(q)); } else wc=ty<2.5?vec3(.22,.13,.08)*(.8+.4*step(.5,fract(h.x*2.7))):vec3(.30,.30,.31); }
+  float dl=length(h-vec3(cw*.5,fh-.3,1.9)); vec3 e=tint*wc*(1.35/(1.+dl*dl*.40)+.07);
+  float k=(ty<1.5?.75:1.1)/r.z; vec3 p=o+r*k; if(k<t){ // передній план
+    if(ty<1.5){ float nn=max(1.,floor(cw/1.15)), s=floor(p.x/cw*nn); vec2 m=vec2(p.x-(s+.5)*cw/nn,p.y-.55); float fm=step(.5,h21(vec2(s,id*17.))); m.x=abs(m.x);
+      float hd=length((m-vec2(0.,1.60))*vec2(1.,.80))-.085; float w=m.y>1.38?mix(.21,.05,smoothstep(1.38,1.50,m.y)):m.y>.95?mix(.145,.21,smoothstep(.95,1.3,m.y)):mix(fm>.5?.25:.17,.145,smoothstep(.45,.95,m.y)); float bd=max(m.x-w,max(m.y-1.52,.42-m.y)); float lg=max(abs(m.x-.075)-.052,max(m.y-.45,-m.y)); float arm=max(abs(m.x-.245+.10*(m.y-1.)*(m.y-1.))-.035,max(m.y-1.36,.78-m.y));
+      vec3 cl=mix(vec3(.10,.10,.12),mix(vec3(.46,.12,.09),mix(vec3(.12,.20,.34),vec3(.52,.42,.28),step(.6,h21(vec2(s+7.,id)))),step(.35,h21(vec2(id,s+4.)))),step(.3,h21(vec2(s,id*91.)))); float lt=.55+.45*smoothstep(.2,1.7,m.y);
+      if(hd<0.) e=tint*vec3(.55,.50,.45)*lt; else if(bd<0.||arm<0.) e=tint*cl*lt*(1.-.35*step(m.x,.012))*(.8+.2*smoothstep(.25,.0,m.x)); else if(lg<0.) e=tint*vec3(.045,.045,.055); else if(p.y<.55&&p.y>.0) e=tint*vec3(.24,.19,.15)*(.6+.5*step(.5,p.y)); }
+    else if(ty<2.5){ vec2 m=vec2(mod(p.x+id*3.,1.45)-.72,p.y); if(abs(m.y-.80)<.025&&abs(m.x)<.36||abs(m.x)<.025&&m.y<.80||abs(m.y-.03)<.03&&abs(m.x)<.2||abs(abs(m.x)-.58)<.13&&abs(m.y-.48)<.025||abs(abs(m.x)-.69)<.02&&m.y<.95) e=vec3(.035,.02,.012); float b=length((m-vec2(0.,fh-1.25))*vec2(.8,1.)); e+=vec3(1.,.55,.2)*(.010/(b*b+.005)); if(abs(m.x)<.008&&m.y>fh-1.15) e=vec3(.01); if(abs(m.y-.89)<.05&&abs(abs(m.x)-.16)<.035) e=vec3(.5,.45,.38)*tint; }
+    else { float q=h21(vec2(floor(p.x/.24),floor(p.y/.3)+id*50.)); if(p.y<.95){ e=tint*vec3(.20,.21,.22); if(fract(p.y/.3)<.8&&p.y>.1) e=tint*mix(vec3(.5),.45+.4*cos(6.283*(q+vec3(0.,.33,.67))),.5)*(.35+.4*q); } } }
+  return e; }`;
 const std = (o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.55, ...o });
 
 export function makeMaterials() {
@@ -20,7 +37,7 @@ export function makeMaterials() {
   const city = patch(std({ vertexColors: true, side: THREE.DoubleSide }), {
     key: 'city', lampGain: 1.0,
     vpars: 'attribute vec4 aA; attribute vec4 aB; varying vec4 vA; varying vec4 vB;', vert: 'vA=aA; vB=aB; if(position.y<.01&&abs(normal.y)<.5&&(aA.z>10.5||aA.z<.5)){ transformed.y-=1.2; vA.y-=1.2; }', // фундамент: стіна входить у схил
-    fpars: `varying vec4 vA; varying vec4 vB; uniform sampler2D uSigns; uniform vec2 uClock; uniform float uDetail; vec3 cEm; float cR,cM; ${SNOWFN}`,
+    fpars: `varying vec4 vA; varying vec4 vB; uniform sampler2D uSigns; uniform vec2 uClock; uniform float uDetail; vec3 cEm; float cR,cM; ${SNOWFN}${SHOPFN}`,
     color: /* glsl */`
     { float K=floor(vA.z+.5), sd=vA.w; vec3 base=pow(vColor.rgb,vec3(2.2)); cEm=vec3(0.); cR=.93; cM=0.;
       vec3 N0=inverseTransformDirection(normalize(vNormal),viewMatrix); if(dot(N0,V3)>0.) N0=-N0;
@@ -31,20 +48,31 @@ export function makeMaterials() {
         float st2=fbm(uv*vec2(.55,.22)+sd*70.); base*=.72+.5*st2; base*=mix(1.,.86+.28*vn(uv*7.),fine);
         base*=mix(.5,1.,smoothstep(-.3,2.2,uv.y));
         float fi=floor(uv.y/fh), fy=uv.y-fi*fh; bool in0=n>.5&&fi>-.5&&fi<lv&&uv.y<fh*lv;
-        if(st>.5&&st<1.5&&fi<.5&&!shop) base*=1.-.35*fine*(1.-smoothstep(.0,.03+px,abs(fract(uv.y/.45)-.5)*.45-.0));
+        float bs=vColor.a, cv=fract(bs*17.3); vec3 trim=min(base*1.35+.05,vec3(.78));
+        if(st>.5&&st<1.5){
+          if(uv.y<fh){ // перший поверх іншого кольору, з рустом і кам'яним цоколем
+            vec3 gc=cv<.22?vec3(.42,.20,.16):cv<.40?vec3(.50,.36,.30):cv<.56?vec3(.44,.38,.30):cv<.68?vec3(.24,.24,.25):cv<.76?vec3(.22,.30,.25):base*.72; base=mix(base,gc*(.72+.5*st2),lv>1.5?.85:.0);
+            float ry=uv.y/.42,rx=uv.x/.95+.5*mod(floor(ry),2.); vec2 rr=vec2(abs(fract(rx)-.5)*.95,abs(fract(ry)-.5)*.42); float jn=max(smoothstep(.185-px,.20,rr.y),fract(bs*29.)>.5?smoothstep(.45-px,.465,rr.x):0.); base*=1.-.42*jn*fine; base*=mix(1.,.90+.2*h21(vec2(floor(rx),floor(ry))),fine);
+            float pl=1.-smoothstep(.55,.56+px,uv.y); base=mix(base,vec3(.17,.16,.155)*(.7+.6*h21(floor(vec2(uv.x/.7,uv.y/.28))))*(1.-.4*fine*step(.94,fract(uv.x/.7))),pl); }
+          else {
+            float e=min(uv.x,L-uv.x), al=step(.5,fract(uv.y/.84)); if(L>5.&&cv<.6){ float qw=al>.5?.62:.42; float q=1.-smoothstep(qw,qw+px,e); base=mix(base,trim,q*.75); base*=1.-.35*fine*q*(1.-smoothstep(.0,.025+px,min(abs(fract(uv.y/.42)-.5)*.42,.2)*step(0.,.5)+abs(abs(fract(uv.y/.42)-.5)-.5)*.42)); }
+            float ty=uv.y-fh*lv; if(ty>0.){ base=mix(base,trim,.7); vec2 q=vec2((fract(uv.x/.62)-.5)*.62,ty-.52); base*=1.-.55*fine*step(abs(q.x),.09)*step(abs(q.y),.2); vec2 ov=vec2((fract(uv.x/(L/max(n,1.)))-.5)*(L/max(n,1.)),ty-.22); if(cv>.62&&lv>1.5) base=mix(base,vec3(.02,.022,.03),step(length(ov*vec2(1.,1.5)),.17)*fine); }
+            else { float py=fract(uv.y/fh)*fh; base*=1.-.18*fine*(1.-smoothstep(.02,.03+px,abs(py-.06))); } }
+        }
         if(n>.5&&st>1.5&&st<2.5){ float cw=L/max(n,1.); float sx=abs(fract(uv.x/cw+.5)-.5)*cw, sy=abs(fract(uv.y/fh+.5)-.5)*fh; base*=1.-.4*fine*(1.-smoothstep(.02,.03+px,min(sx,sy))); base*=.88+.24*h21(vec2(floor(uv.x/cw),fi)+sd*9.); }
         if(in0){
           float cw=L/n, ci=floor(uv.x/cw), fx=(fract(uv.x/cw)-.5)*cw;
           vec2 ws=vec2(min(1.05,cw*.42),fh*.55); float sill=fh*.27, pl=.40; vec3 warm=vec3(1.,.56,.22); bool arch=false, stair=false;
           float id=h21(vec2(ci*1.7+fi*17.3,sd*91.7+fi)), id2=fract(id*57.31);
-          if(st>.5&&st<1.5){ ws=vec2(min(1.15,cw*.44),fh*.6); sill=fh*.2; arch=fi>.5&&sd>.55; pl=.42; }
+          if(st>.5&&st<1.5){ ws=vec2(min(1.15,cw*.44),fh*.6); sill=fh*.2; arch=fi>.5&&fract(bs*7.7)>.62; pl=.42; }
           else if(st>1.5&&st<2.5){ ws=vec2(cw*.56,fh*.52); sill=fh*.3; pl=.48; float m=mod(ci+floor(sd*7.),4.);
             if(m>2.5&&fi>.5){ ws=vec2(cw*.86,fh*.5); sill=fh*.42; float pr=step(fy,fh*.4)*step(.12,fy); base=mix(base,base*(.7+.6*h21(vec2(ci,fi)))*vec3(1.,.97,.92),pr); base*=1.-.6*step(fy,.12); }
             if(mod(ci+floor(sd*11.),9.)<.5){ stair=true; float yy=uv.y+fh*.5; fi=floor(yy/fh); fy=yy-fi*fh; ws=vec2(cw*.34,fh*.42); sill=fh*.3; id=h21(vec2(ci,fi))*.4; warm=vec3(1.,.78,.42); } }
           else if(st>2.5&&st<3.5){ ws=vec2(cw*.93,fh*.82); sill=fh*.1; pl=.3; id=h21(vec2(floor(ci/3.)+sd*9.,fi*3.1)); warm=vec3(.95,.82,.62); }
           else if(st>3.5&&st<4.5){ ws=vec2(1.,fh*.52); sill=fh*.26; arch=true; pl=.85; warm=vec3(1.,.55,.18); }
           else if(st>5.5){ ws=vec2(cw*.5,fh*.25); sill=fh*.6; pl=.1; }
-          bool sh=shop&&fi<.5; if(sh){ ws=vec2(cw*.84,fh-1.15); sill=.35; pl=.72; id=h21(vec2(ci,sd*31.))*.95; warm=mix(vec3(1.,.62,.28),vec3(.85,.86,.9),step(.65,fract(sd*17.))); arch=false; }
+          bool sh=shop&&fi<.5, dr=false; float sty=1.+floor(fract(sd*43.)*2.999); vec3 frm=vec3(.02,.021,.024); if(sh){ dr=mod(ci+floor(sd*5.),3.)<.5&&cw>1.5; ws=dr?vec2(1.15,2.55):vec2(min(cw*.80,3.2),min(fh-1.35,2.55)); sill=dr?.10:.55; pl=.86; id=h21(vec2(floor(ci/3.),sd*31.))*.95; warm=sty<1.5?vec3(1.,.90,.76):sty<2.5?vec3(1.,.66,.36):vec3(.88,.95,1.); arch=false; float fq=fract(sd*23.); frm=fq<.35?vec3(.02,.021,.024):fq<.55?vec3(.16,.075,.035):fq<.7?vec3(.02,.06,.045):fq<.85?vec3(.42,.42,.41):vec3(.10,.025,.02); if(uv.y<fh-.72&&uv.y>.02){ base=mix(base,frm*1.5,1.-smoothstep(ws.x*.5+.13,ws.x*.5+.13+px,abs(fx))); } }
+          else if(st>.5&&st<1.5&&fi<.5&&n>1.5&&abs(ci-floor(n*.5))<.5&&L>6.){ dr=true; ws=vec2(1.45,2.75); sill=.06; arch=cv>.45; pl=0.; }
           vec2 c=vec2(fx,fy-sill-ws.y*.5), hs=ws*.5;
           float d=max(abs(c.x)-hs.x,abs(c.y)-hs.y);
           if(arch){ float r=hs.x; vec2 q=c-vec2(0.,hs.y-r*.6); if(q.y>0.) d=max(length(q*vec2(1.,1.65))-r,abs(c.x)-hs.x); }
@@ -56,7 +84,7 @@ export function makeMaterials() {
             float lit=step(id,pl); vec3 e=vec3(0.);
             if(lit>.5){
               vec3 tint=mix(warm,mix(vec3(1.,.72,.42),vec3(.62,.74,1.),step(.9,id2)),sh||st>2.5?0.:step(.6,id2)); float br=.45+.9*fract(id*91.7);
-              if(fine>.02&&uDetail>.5){
+              if(sh&&uDetail>.5&&px<.12){ vec3 T=vec3(-N0.z,0.,N0.x); vec3 r=vec3(dot(V3,T),V3.y,-dot(V3,N0)); r+=step(abs(r),vec3(1e-4))*1e-4; e=mix(warm*.6,shopIn(vec3(fx+cw*.5,fy,0.),r,cw,fh,fract(id*7.),sty,warm),1.-smoothstep(.05,.12,px)); } else if(sh){ vec2 g=vec2(fx/.45,fy/.5); float gd=h21(floor(g)+id*9.), it=step(.22,fract(g.y))*step(.12,fract(g.x))*step(fy,fh*.55)*step(.35,gd); e=warm*mix(.16,.62,smoothstep(.2,fh*.85,fy)); e=mix(e,warm*(.50+.20*cos(6.283*(gd*3.+vec3(0.,.33,.67))))*.55,it*.75); } else if(fine>.02&&uDetail>.5){
                 vec3 T=vec3(-N0.z,0.,N0.x); vec3 r=vec3(dot(V3,T),V3.y,-dot(V3,N0)); r+=step(abs(r),vec3(1e-4))*1e-4; float dep=sh?4.5:3.2;
                 vec3 o=vec3(fx+cw*.5,fy,0.); vec3 bx=vec3(cw,fh,dep); vec3 tt=(step(0.,r)*bx-o)/r; float t=min(tt.x,min(tt.y,tt.z)); vec3 h=o+r*t;
                 float back=step(tt.z,t+1e-4), ceil_=step(tt.y,t+1e-4)*step(0.,r.y), flo=step(tt.y,t+1e-4)*step(r.y,0.);
@@ -67,11 +95,15 @@ export function makeMaterials() {
                 float cu=sh?0.:step(.35,id2)*smoothstep(.42,.5,abs(m2.x)+.08*sin(c.x*40.)*.3); e=mix(e,tint*vec3(.85,.7,.58)*(.5+.25*sin(c.x*42.))*.75,cu*.85);
                 e=mix(tint*.62,e,fine);
               } else e=tint*.62;
-              e*=br*(sh?.8:.85);
-              if(stair) e*=.75; if(sh) e*=mix(.45,1.1,smoothstep(-1.,.9,m2.y))*(.7+.45*vn(vec2(uv.x*.9,sd*50.)));
+              e*=sh?.62+.3*br:br*.85;
+              if(stair) e*=.75; 
             }
             vec3 gl=vec3(.012,.016,.026);
-            base=mix(base,mix(gl,vec3(.42,.40,.37)*(st>1.5&&st<3.5?.5:1.),mu*.8),win); cEm+=e*win*(1.-mu); cR=mix(cR,mix(.09,.7,mu),win); 
+            vec3 fc=vec3(.42,.40,.37)*(st>1.5&&st<3.5?.5:1.);
+            if(sh){ fc=frm; mu=max(smoothstep(-.10-px,-.07,d),1.-smoothstep(.028,.028+px,abs(c.y-hs.y*.52))); if(!dr) mu=max(mu,1.-smoothstep(.025,.025+px,abs(abs(c.x)-hs.x*.36))); else mu=max(mu,step(abs(c.y+hs.y*.0),.035)); mu*=mix(.6,1.,fine); if(dr&&length(vec2(c.x-hs.x*.6,(c.y+.2)*.25))<.05) fc=vec3(.5); }
+            else if(dr){ // дерев'яні двері: стулки, фільонки, світло над входом
+              float tr=step(hs.y*.48,c.y); vec2 pn=vec2(abs(abs(c.x)-hs.x*.48),abs(fract((c.y+hs.y)/.82)-.5)*.82); float in_=step(pn.x,hs.x*.33)*step(pn.y,.30); vec3 wd=cv<.5?vec3(.13,.055,.025):cv<.75?vec3(.045,.075,.06):vec3(.07,.045,.035); fc=wd*(.75+.5*vn(vec2(c.x*26.,c.y*2.)))*(1.-.35*in_*fine)*(1.-.8*(1.-smoothstep(.008,.012+px,abs(c.x)))); mu=tr>.5?smoothstep(-.10-px,-.07,d):1.; e=vec3(1.,.62,.30)*.75*tr; }
+            base=mix(base,mix(gl,fc,(sh||dr)?mu:mu*.8),win); cEm+=e*win*(1.-mu); cR=mix(cR,mix(.09,.7,mu),win); 
           }
         }
         // архітектурне підсвічування знизу

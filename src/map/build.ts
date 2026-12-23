@@ -5,13 +5,14 @@ import { deckAt, type Bridge } from './heights';
 import { buildLandmark, extra, shopSign } from './landmarks';
 import { street, fence, FAR } from './street';
 import { passport } from './passport';
+import { facade, planter } from './centre';
 
 export const TRIM = 3, SIGN = 4, GOLD = 5, METAL = 6, RAIL = 7, ROOF = 8, FLAT = 9, CLOCK = 10;
 export interface Mesh { pos: Float32Array; nor: Int8Array; col?: Uint8Array; a?: Float32Array; b?: Float32Array; idx: Uint32Array; cx: number; cz: number; r: number }
 
 export class B {
   p: number[] = []; n: number[] = []; c: number[] = []; a: number[] = []; b: number[] = []; i: number[] = [];
-  v(x, y, z, nx, ny, nz, c: number[], a: number[], b: number[]) { this.p.push(x, y, z); this.n.push(nx * 127, ny * 127, nz * 127); this.c.push(c[0], c[1], c[2], 255); this.a.push(a[0], a[1], a[2], a[3]); this.b.push(b[0], b[1], b[2], b[3]); return this.p.length / 3 - 1; }
+  v(x, y, z, nx, ny, nz, c: number[], a: number[], b: number[]) { this.p.push(x, y, z); this.n.push(nx * 127, ny * 127, nz * 127); this.c.push(c[0], c[1], c[2], c[3] ?? 255); this.a.push(a[0], a[1], a[2], a[3]); this.b.push(b[0], b[1], b[2], b[3]); return this.p.length / 3 - 1; }
   tri(a, b, c) { // орієнтуємо трикутник за нормаллю вершини a
     const p = this.p, A = a * 3, Q = b * 3, C = c * 3, ux = p[Q] - p[A], uy = p[Q + 1] - p[A + 1], uz = p[Q + 2] - p[A + 2], vx = p[C] - p[A], vy = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2];
     const d = (uy * vz - uz * vy) * this.n[A] + (uz * vx - ux * vz) * this.n[A + 1] + (ux * vy - uy * vx) * this.n[A + 2];
@@ -93,8 +94,12 @@ export const SIGN_COLORS = [[1, .55, .2], [1, .75, .45], [.3, .9, .5], [1, .3, .
 
 export function buildChunk(D: any, ox: number, oz: number, names: string[], bridges: Bridge[] = []) {
   const S = 0.01, C = 500, W = [0, 1, 2, 3].map(() => new B()), det = Array.from({ length: 16 }, () => new B()), glows: number[] = [], rng = (() => { let s = (ox * 31 + oz * 17 + 99991) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
-  const segs: number[] = [], circ: number[] = [], bulbs: number[] = [], wires: number[] = [], out = { glows, bulbs, segs, circ };
+  const segs: number[] = [], circ: number[] = [], bulbs: number[] = [], wires: number[] = [], swires: number[] = [], out = { glows, bulbs, segs, circ };
   const pts = (a: number[]) => { const r: P2[] = []; for (let i = 0; i < a.length; i += 2) r.push([a[i] * S, a[i + 1] * S]); return r; };
+
+  // фасад на вулицю? ліпнину, балкони й мансарди отримують лише стіни, які видно з дороги
+  const rgr = new Map<number, number[][]>(); for (const [q, w, c] of D.r) if (c !== 4) { const r = pts(q); for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, S = [a[0], a[1], b[0], b[1], w / 2]; for (let t = 0; t <= L; t += 12) { const k = Math.floor((a[0] + (b[0] - a[0]) * t / L) / 25) * 1000 + Math.floor((a[1] + (b[1] - a[1]) * t / L) / 25), g = rgr.get(k); if (!g) rgr.set(k, [S]); else if (g.at(-1) !== S) g.push(S); } } }
+  const front = (x: number, z: number, nx: number, nz: number) => { x += nx * 5; z += nz * 5; const X = Math.floor(x / 25), Z = Math.floor(z / 25); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const [ax, az, bx, bz, w] of rgr.get((X + i) * 1000 + Z + j) || []) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < w + 8) return true; } return false; };
 
   for (const [pp, h, lv, st, kind, pr, roof, seed0, shop, col, fr, se, cw] of D.b) {
     const p = pts(pp), seed = seed0 / 255; let cx = 0, cz = 0; for (const q of p) { cx += q[0] / p.length; cz += q[1] / p.length; }
@@ -107,24 +112,13 @@ export function buildChunk(D: any, ox: number, oz: number, names: string[], brid
     for (let j = p.length - 1, i = 0; i < p.length; j = i++) {
       const a = p[j], b = p[i], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < .05) continue; const ux = dx / L, uz = dz / L, nx = uz, nz = -ux;
       const n = L < 1.7 ? 0 : Math.max(1, Math.round(L / SPAC[st])), wallSeed = (seed * 13.7 + j * .37) % 1, isShop = se && se.includes(i) || pr && shop && L > 4.5 && (seed * 91 + j * .61) % 1 < .35 ? 1 : 0;
-      w.quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], [nx, 0, nz], [[0, 0], [L, 0], [L, top], [0, top]], c, isShop ? 20 + st : 11 + st, wallSeed, [L, n, fh, lv]);
+      w.quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], [nx, 0, nz], [[0, 0], [L, 0], [L, top], [0, top]], [c[0], c[1], c[2], seed0], isShop ? 20 + st : 11 + st, wallSeed, [L, n, fh, lv]);
       const cell = n ? L / n : 0, at = (t, o) => [a[0] + ux * t + nx * o, a[1] + uz * t + nz * o];
       if (isShop) { // вітрина: світло на тротуар (вивіски — справжні, Signs.ts)
         const wm = (wallSeed * 7.3) % 1;
         const g = at(L / 2, 1.2); glows.push(g[0], g[1], 7.5, .30 + .06 * wm, .22 + .03 * wm, .15 - .05 * wm, 0);
       }
-      if (st === 1 && n && kind !== 2 && L > 5 && pr) {
-        for (let f = 1; f < lv; f++) for (let k = 0; k < n; k++) {
-          const y = f * fh, t = (k + .5) * cell, m = at(t, .1); // сандрик
-          dt.box(m[0], y + fh * .8, y + fh * .8 + .13, m[1], ux, uz, Math.min(.85, cell * .36), .15, light, TRIM);
-          if (f < 3 && (k * 7 + j * 3 + Math.floor(seed * 50)) % 5 === 0 && cell > 2) { // балкон
-            const q = at(t, .55); dt.box(q[0], y + .02, y + .2, q[1], ux, uz, cell * .42, .55, light, TRIM);
-            const e = cell * .42, r = (s, o, yy) => { const z = at(t + s, o); return [z[0], yy, z[1]]; };
-            dt.quad([r(-e, 1.08, y + .2), r(e, 1.08, y + .2), r(e, 1.08, y + 1.15), r(-e, 1.08, y + 1.15)], [nx, 0, nz], [[0, 0], [e * 2, 0], [e * 2, .95], [0, .95]], [20, 20, 24], RAIL, 0, [0, 0, 0, 0]);
-            for (const sd of [-e, e]) dt.quad([r(sd, 0, y + .2), r(sd, 1.08, y + .2), r(sd, 1.08, y + 1.15), r(sd, 0, y + 1.15)], [ux * Math.sign(sd), 0, uz * Math.sign(sd)], [[0, 0], [1.08, 0], [1.08, .95], [0, .95]], [20, 20, 24], RAIL, 0, [0, 0, 0, 0]);
-          }
-        }
-      }
+      if (st === 1 && n && kind !== 2 && L > 5 && pr && front((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, nx, nz)) facade(dt, { a, b, ux, uz, nx, nz, L, n, cell, fh, lv, h, seed: seed0, light, c, shop: !!isShop, roof: !!roof, main: pr });
     }
     if (st === 1 && kind !== 2) { band(dt, p, h - .55, h - .08, pr ? .42 : .26, light, seed); if (pr) band(dt, p, fh - .02, fh + .18, .16, light, seed); }
     // --- дах ---
@@ -150,8 +144,12 @@ export function buildChunk(D: any, ox: number, oz: number, names: string[], brid
 
   for (const [ax, az, bx, bz, id] of D.sg || []) shopSign(det[Math.max(0, Math.min(3, ax / 12500 | 0)) + 4 * Math.max(0, Math.min(3, az / 12500 | 0))], out, [ax * S, az * S], [bx * S, bz * S], id);
   for (const f of D.fn || []) { const x = (f[0] + f[2]) / 2, z = (f[1] + f[3]) / 2; fence(det[Math.max(0, Math.min(3, x / 12500 | 0)) + 4 * Math.max(0, Math.min(3, z / 12500 | 0))], out, f); }
-  for (const [ax, az, bx, bz] of D.pw || []) { const A = [ax * S, az * S], Q = [bx * S, bz * S], l = Math.hypot(Q[0] - A[0], Q[1] - A[1]) || 1, nx = -(Q[1] - A[1]) / l, nz = (Q[0] - A[0]) / l, sag = l * l * .00022 + .5; for (const [y, r] of [[17.6, 3.4], [20.7, 2.6], [23.6, 2]]) for (const s of [-1, 1]) { let pr: number[] | null = null; for (let i = 0; i <= 12; i++) { const t = i / 12, P = [A[0] + (Q[0] - A[0]) * t + nx * r * s, y - 4 * sag * t * (1 - t), A[1] + (Q[1] - A[1]) * t + nz * r * s]; if (pr) wires.push(...pr, ...P); pr = P; } } }
-  for (const [x, z, a, k, q] of D.ex || []) (k > 8 ? street : extra)(k > 4 && !FAR.has(k) ? det[Math.max(0, Math.min(3, x / 12500 | 0)) + 4 * Math.max(0, Math.min(3, z / 12500 | 0))] : W[(x > 25000 ? 1 : 0) + (z > 25000 ? 2 : 0)], out, x * S, z * S, a, k, q);
+  // ЛЕП: дріт іде від траверси до траверси, тож кут кожної опори свій
+  for (const [ax, az, aa, bx, bz, ba] of D.pw || []) { const A = [ax * S, az * S], Q = [bx * S, bz * S], l = Math.hypot(Q[0] - A[0], Q[1] - A[1]) || 1, nx = -(Q[1] - A[1]) / l, nz = (Q[0] - A[0]) / l, sag = l * l * .00022 + .5, arm = (a: number) => { const x = -Math.sin(a), z = Math.cos(a), s = x * nx + z * nz < 0 ? -1 : 1; return [x * s, z * s]; }, U = arm(aa), V = arm(ba); for (const [y, r] of [[17.6, 3.4], [20.7, 2.6], [23.6, 2]]) for (const s of [-1, 1]) { const x0 = A[0] + U[0] * r * s, z0 = A[1] + U[1] * r * s, x1 = Q[0] + V[0] * r * s, z1 = Q[1] + V[1] * r * s; let pr: number[] | null = null; for (let i = 0; i <= 12; i++) { const t = i / 12, P = [x0 + (x1 - x0) * t, y - 4 * sag * t * (1 - t), z0 + (z1 - z0) * t]; if (pr) wires.push(...pr, ...P); pr = P; } } }
+  // контактна мережа й тяги (tools/wires.mjs): ламані [x, y, z], усі кінці вже закріплено
+  for (const w of D.wl || []) for (let i = 3; i < w.length; i += 3) for (let k = i - 3; k < i + 3; k++) swires.push(w[k] * S);
+  for (const [x, z, , y] of D.po || []) if (y < .3) circ.push(x * S, z * S, .13);
+  for (const [x, z, a, k, q] of D.ex || []) if (k === 40) planter(det[Math.max(0, Math.min(3, x / 12500 | 0)) + 4 * Math.max(0, Math.min(3, z / 12500 | 0))], circ, x * S, z * S, a, q); else (k > 8 ? street : extra)(k > 4 && !FAR.has(k) ? det[Math.max(0, Math.min(3, x / 12500 | 0)) + 4 * Math.max(0, Math.min(3, z / 12500 | 0))] : W[(x > 25000 ? 1 : 0) + (z > 25000 ? 2 : 0)], out, x * S, z * S, a, k, q);
 
   // --- поверхні ---
   const poly = (list: number[][][], y: number, m: { p: number[]; i: number[]; k: number[] }, k = 0) => { for (const e of list) { const flat: number[] = [], holes: number[] = []; e.forEach((r, i) => { if (i) holes.push(flat.length / 2); for (const v of r) flat.push(v * S); }); const b = m.p.length / 3; for (let i = 0; i < flat.length; i += 2) { m.p.push(flat[i], y, flat[i + 1]); m.k.push(k); } const t = earcut(flat, holes); for (let i = 0; i < t.length; i += 3) { const [A, Q, R] = [t[i], t[i + 1], t[i + 2]], cr = (flat[Q * 2] - flat[A * 2]) * (flat[R * 2 + 1] - flat[A * 2 + 1]) - (flat[Q * 2 + 1] - flat[A * 2 + 1]) * (flat[R * 2] - flat[A * 2]); cr < 0 ? m.i.push(b + A, b + Q, b + R) : m.i.push(b + A, b + R, b + Q); } } };
@@ -195,20 +193,14 @@ export function buildChunk(D: any, ox: number, oz: number, names: string[], brid
 
   fixW(rb); for (const q of onBr) { const k = rb.p.length / 3; for (const v of q.p) rb.p.push(v); for (const v of q.a) rb.a.push(v); for (const v of q.b) rb.b.push(v); for (const v of q.i) rb.i.push(k + v); }
 
-  // --- гірлянди над Мазепи / Січових Стрільців / Незалежності(пішохідна) ---
-  for (const [q, w, c, n] of D.r) {
-    const nm = n >= 0 ? names[n] : ''; if (!/^вулиця (Гетьмана Мазепи|Січових Стрільців)$/.test(nm) && !(c === 5 && /Незалежності/.test(nm))) continue;
-    const p = pts(q); let acc = 9;
-    for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dz = p[i][1] - p[i - 1][1], L = Math.hypot(dx, dz); while (acc < L) {
-      const x = p[i - 1][0] + dx * acc / L, z = p[i - 1][1] + dz * acc / L; acc += 26; if (x < 0 || z < 0 || x >= C || z >= C) continue;
-      const nx = -dz / L, nz = dx / L, H = w / 2 + 1.6; let pr: number[] | null = null; for (let k = 0; k <= 18; k++) { const t = k / 9 - 1, y = 5.7 + 1.5 * t * t, P = [x + nx * H * t, y, z + nz * H * t]; bulbs.push(P[0], P[1], P[2], (k * 7 + bulbs.length) % 13); if (pr) wires.push(...pr, ...P); pr = P; }
-      glows.push(x, z, 13, .3, .17, .065, 0);
-    } acc -= L; }
-  }
+  // --- гірлянди: між стінами або стовпами (точки кріплення рахує tools/wires.mjs) ---
+  for (const g of D.gl || []) { const [ax, ay, az, bx, by, bz, m] = (g as number[]).map(v => v * S), dip = m - (ay + by) / 2, n = Math.max(12, Math.round(Math.hypot(bx - ax, bz - az) / .8)); let pr: number[] | null = null;
+    for (let k = 0; k <= n; k++) { const t = k / n, P = [ax + (bx - ax) * t, ay + (by - ay) * t + dip * 4 * t * (1 - t), az + (bz - az) * t]; bulbs.push(P[0], P[1], P[2], (k * 7 + bulbs.length) % 13); if (pr) swires.push(...pr, ...P); pr = P; } glows.push((ax + bx) / 2, (az + bz) / 2, 13, .3, .17, .065, 0); }
 
   // --- ліхтарі, дерева, авто ---
   const lamps = new Float32Array(D.lamps.flatMap(l => [l[0] * S, l[1] * S, l[2], l[3], l[4], l[5] || 0])), trees = new Float32Array(D.trees.flatMap(t => [t[0] * S, t[1] * S, t[2], t[3]])), cars = new Float32Array(D.cars.flatMap(t => [t[0] * S, t[1] * S, t[2], t[3]])), sig = new Float32Array(D.sig.flatMap(t => [t[0] * S, t[1] * S, t[2], t[3]]));
   for (let i = 0; i < trees.length; i += 4) circ.push(trees[i], trees[i + 1], .2);
+  const kn = new Float32Array((D.kn || []).flatMap(t => [t[0] * S, t[1] * S, t[2], t[3]]));
   for (let i = 0; i < cars.length; i += 4) for (const o of [-1.35, 0, 1.35]) circ.push(cars[i] + Math.sin(cars[i + 2]) * o, cars[i + 1] + Math.cos(cars[i + 2]) * o, .85);
 
   // --- просторові індекси 25×25 клітин по 20 м ---
@@ -218,7 +210,7 @@ export function buildChunk(D: any, ox: number, oz: number, names: string[], brid
   return {
     walls: W.map(b => b.out()), det: det.map(b => b.out()), road: fin(road), side: fin(side), ground: fin(ground), ice: fin(ice), river: fin(river), deckR: raw(deckR), deckS: raw(deckS), decks, berm: fin(berm, false),
     rb: rb.i.length ? { pos: new Float32Array(rb.p), a: new Float32Array(rb.a), b: new Float32Array(rb.b), idx: new Uint32Array(rb.i) } : null,
-    bulbs: new Float32Array(bulbs), wires: new Float32Array(wires), glows: new Float32Array(glows), lamps, trees, cars, sig,
+    bulbs: new Float32Array(bulbs), wires: new Float32Array(wires), wires2: new Float32Array(swires), poles: new Float32Array((D.po || []).flatMap((t: number[]) => [t[0] * S, t[1] * S, t[2], t[3]])), glows: new Float32Array(glows), lamps, trees, cars, sig, kn,
     segs: new Float32Array(segs), segC: csr(segs.length / 4, bbs(segs, 4, () => m)), circ: new Float32Array(circ), circC: csr(circ.length / 3, i => [circ[i * 3] - m, circ[i * 3 + 1] - m, circ[i * 3] + m, circ[i * 3 + 1] + m]),
     roads: new Float32Array(rs), roadC: csr(rs.length / 7, bbs(rs, 7, i => rs[i * 7 + 4] / 2 + 6)), iceP: (D.ice as number[][][]).map(e => e.map(r => new Float32Array(r.map(v => v * S)))),
   };

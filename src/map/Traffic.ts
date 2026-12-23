@@ -1,7 +1,7 @@
 // Живий трафік: авто їдуть справжнім графом вулиць правою смугою, стоять на червоне, поступаються й сигналять.
 import * as THREE from 'three';
 import { patch, terrain, U } from '../scene/shared';
-import { makeCars } from './carModels';
+import { makeCars, CAR_COL, CAR_GLOSS } from './carModels';
 import type { ChunkManager } from './ChunkManager';
 import type { DriftPhysics } from '../car/DriftPhysics';
 
@@ -15,14 +15,14 @@ export const LEVELS = [['Немає', 0], ['Трохи', .45], ['Жваво', 1]
 
 export class Traffic {
   root = new THREE.Group(); cars: Car[] = []; circles: any[] = []; /** скільки авто навколо */ max = 0; onHorn: (d: number, big: boolean) => void = () => { }; onPass: (v: number) => void = () => { };
-  private E: Edge[] = []; private N: Raw['n'] = []; private out: [number, number][][] = []; private types = makeCars(); private im: THREE.InstancedMesh[] = []; private st: THREE.InstancedBufferAttribute[] = []; private beam: THREE.InstancedMesh; private grid = new Map<string, number[]>(); private spawnT = 0; private far = new THREE.Vector3();
+  raw: Raw | null = null; private E: Edge[] = []; private N: Raw['n'] = []; private out: [number, number][][] = []; private types = makeCars(); private im: THREE.InstancedMesh[] = []; private st: THREE.InstancedBufferAttribute[] = []; private beam: THREE.InstancedMesh; private grid = new Map<string, number[]>(); private spawnT = 0; private far = new THREE.Vector3();
   constructor(private city: ChunkManager) {
     const mat = patch(new THREE.MeshStandardMaterial({ roughness: .4, metalness: .1, envMapIntensity: .7 }), {
       key: 'traffic', vpars: 'attribute float aK; attribute vec3 aS; varying float vK; varying vec3 vS;', vert: 'vK=aK; vS=aS; if(aK>8.5&&aK<9.5) vS.y*=sign(position.x)*sign(aS.y)<0.&&abs(aS.y)<1.5?0.:1.;', fpars: 'varying float vK; varying vec3 vS;',
-      color: `{ float k=floor(vK+.5); vec3 N0=inverseTransformDirection(normalize(vNormal),viewMatrix); vec3 paint=diffuseColor.rgb; if(k>1.5) diffuseColor.rgb=k<2.5?vec3(.012,.014,.02):k<3.5?vec3(.02,.021,.024):k<4.5?vec3(.5,.52,.55):k<5.5?vec3(.2,.008,.008):k<6.5?vec3(.014):k<7.5?vec3(.3,.31,.33):k<8.5?vec3(.03,.035,.05):k<9.5?vec3(.35,.14,.02):k<10.5?vec3(.7):vec3(.01);
+      color: `{ float k=floor(vK+.5); vec3 N0=inverseTransformDirection(normalize(vNormal),viewMatrix); vec3 paint=diffuseColor.rgb; if(k>1.5) diffuseColor.rgb=${CAR_COL};
         else { float s=smoothstep(.72,.95,N0.y+(vn(vWP.xz*3.)-.5)*.3)*.75; diffuseColor.rgb=mix(paint,vec3(.66,.72,.86),s); } if(k<3.5) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.155,.15),smoothstep(.75,.2,vWP.y)*.35*step(vWP.y,2.)); }`,
       rough: 'roughnessFactor=vK>1.5&&vK<2.5?.12:vK>5.5&&vK<6.5?.95:.38;',
-      emissive: `{ float k=floor(vK+.5),n=.12+.88*uNight; vec3 e=vec3(0.); if(k==4.) e=vec3(1.,.93,.8)*8.*n; else if(k==5.) e=vec3(1.,.03,.015)*(1.1*n+vS.x*6.); else if(k==9.) e=vec3(1.,.42,.02)*7.*step(.5,abs(vS.y))*step(.5,fract(uTime*1.45+vS.z)); else if(k==8.) e=vec3(1.,.82,.55)*.75*uNight; else if(k==11.) e=vec3(1.,.5,.05)*1.6; totalEmissiveRadiance+=e; }`,
+      emissive: CAR_GLOSS + `{ float k=floor(vK+.5),n=.12+.88*uNight; vec3 e=vec3(0.); if(k==4.) e=vec3(1.,.93,.8)*8.*n; else if(k==5.) e=vec3(1.,.03,.015)*(1.1*n+vS.x*6.); else if(k==9.) e=vec3(1.,.42,.02)*7.*step(.5,abs(vS.y))*step(.5,fract(uTime*1.45+vS.z)); else if(k==8.) e=vec3(1.,.82,.55)*.75*uNight; else if(k==11.) e=vec3(1.,.5,.05)*1.6; totalEmissiveRadiance+=e; }`,
     });
     this.types.forEach(t => { const m = new THREE.InstancedMesh(t.g, mat, 40), a = new THREE.InstancedBufferAttribute(new Float32Array(120), 3); a.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); t.g.setAttribute('aS', a); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; this.im.push(m); this.st.push(a); this.root.add(m); });
     const g = new THREE.PlaneGeometry(1, 1, 1, 6).rotateX(-Math.PI / 2); // пляма світла фар на дорозі
@@ -30,7 +30,7 @@ export class Traffic {
     this.beam = new THREE.InstancedMesh(g, bm, 80); this.beam.frustumCulled = false; this.beam.count = 0; this.beam.renderOrder = 4; this.beam.layers.set(1); this.root.add(this.beam);
   }
   async load() {
-    const r: Raw = await (await fetch('./city/traffic.json')).json(); this.N = r.n; this.out = r.n.map(() => []);
+    const r: Raw = await (await fetch('./city/traffic.json')).json(); this.raw = r; this.N = r.n; this.out = r.n.map(() => []);
     this.E = r.e.map(([a, b, w, one, c, br, sig, q], i) => { const p = q.map(v => v / 10); let L = 0; for (let k = 2; k < p.length; k += 2) { const l = Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]); for (let s = 0; s < l; s += 40) { const key = Math.floor((p[k - 2] + (p[k] - p[k - 2]) * s / l) / 100) + '_' + Math.floor((p[k - 1] + (p[k + 1] - p[k - 1]) * s / l) / 100), g = this.grid.get(key) || []; if (!g.includes(i)) g.push(i); this.grid.set(key, g); } L += l; } this.out[a].push([i, 1]); if (!one) this.out[b].push([i, -1]); return { a, b, w: w / 10, one, c, br, sig: sig.map(v => v / 10), p, L }; });
   }
   /** смуга ребра в напрямку d: вісь, зсунута праворуч, кінці зрізані під перехрестя */
@@ -44,14 +44,14 @@ export class Traffic {
   }
   private next(c: Car): boolean {
     const e = this.E[c.e], N = c.d > 0 ? e.b : e.a, L = c.path, m = L.length, h = m > 1 ? Math.atan2(L[m - 1].x - L[m - 2].x, L[m - 1].z - L[m - 2].z) : c.h; let W = 0; const O: [number, number, number][] = [];
-    for (const [i, d] of this.out[N]) { if (i === c.e && (d as number) === -c.d) continue; const E = this.E[i], p = E.p, n = p.length, a = d > 0 ? Math.atan2(p[2] - p[0], p[3] - p[1]) : Math.atan2(p[n - 4] - p[n - 2], p[n - 3] - p[n - 1]), t = Math.abs(Math.atan2(Math.sin(a - h), Math.cos(a - h))); if (t > 2.3 || c.t > 3 && E.w < 6.5) continue; const w = (t < .6 ? 3 : 1) * [3, 3, 2, .7][E.c] * (c.t > 3 && E.c > 2 ? .2 : 1); W += w; O.push([i, d, w]); }
+    for (const [i, d] of this.out[N]) { if (i === c.e && (d as number) === -c.d) continue; const E = this.E[i], p = E.p, n = p.length, a = d > 0 ? Math.atan2(p[2] - p[0], p[3] - p[1]) : Math.atan2(p[n - 4] - p[n - 2], p[n - 3] - p[n - 1]), t = Math.abs(Math.atan2(Math.sin(a - h), Math.cos(a - h))); if (t > 2.3 || this.types[c.t].big && E.w < 6.5) continue; const w = (t < .6 ? 3 : 1) * [3, 3, 2, .7][E.c] * (this.types[c.t].big && E.c > 2 ? .2 : 1); W += w; O.push([i, d, w]); }
     if (!O.length) return false; let r = Math.random() * W, o = O[0]; for (const q of O) { r -= q[2]; if (r <= 0) { o = q; break; } } c.e = o[0]; c.d = o[1]; const l = this.lane(c.e, c.d); c.path.push(...l.p); c.stops.push(...l.stops); return true;
   }
   private spawn(x: number, z: number, cam: THREE.Camera, near: boolean) {
     const a = Math.random() * 6.283, R = near ? 45 + Math.random() * 140 : 105 + Math.random() * 100, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R, L = this.grid.get(Math.floor(X / 100) + '_' + Math.floor(Z / 100)); if (!L) return; const tw = L.map(i => [5, 5, 3, 1][this.E[i].c]), W = tw.reduce((s, v) => s + v, 0); let r = Math.random() * W, e = L[0]; for (let k = 0; k < L.length; k++) { r -= tw[k]; if (r <= 0) { e = L[k]; break; } }
     const E = this.E[e]; if (E.L < 12) return; const d = E.one || Math.random() < .5 ? 1 : -1, l = this.lane(e, d); let i = 0, b = 1e9; l.p.forEach((q, k) => { const D = (q.x - X) ** 2 + (q.z - Z) ** 2; if (k < l.p.length - 1 && D < b) { b = D; i = k; } }); const p = l.p[i], q = l.p[i + 1], D = Math.hypot(p.x - x, p.z - z); if (!near && (D < 95 || D > 215) || near && D < 32) return;
     if (!near && D < 185) { this.far.set(p.x, cam.position.y, p.z).project(cam); if (Math.abs(this.far.x) < 1.1 && this.far.z < 1) return; }
-    if (this.cars.some(c => Math.hypot(c.x - p.x, c.z - p.z) < 14)) return; let t = 0, k = Math.random(); while (t < 5 && (k -= this.types[t].share) > 0) t++; if (t > 3 && (E.c > 2 || E.w < 6.5)) t = 0; const T = this.types[t], h = Math.atan2(q.x - p.x, q.z - p.z), g = Math.max(1, Math.ceil(T.L / 1.6)); let v = VMAX[E.c] * .7;
+    if (this.cars.some(c => Math.hypot(c.x - p.x, c.z - p.z) < 14)) return; let t = 0, k = Math.random(); while (t < this.types.length - 1 && (k -= this.types[t].share) > 0) t++; if (this.types[t].big && (E.c > 2 || E.w < 6.5)) t = 0; const T = this.types[t], h = Math.atan2(q.x - p.x, q.z - p.z), g = Math.max(1, Math.ceil(T.L / 1.6)); let v = VMAX[E.c] * .7;
     const c: Car = { t, col: T.col[Math.random() * T.col.length | 0], path: l.p, i: i + 1, stops: l.stops, e, d, x: p.x, z: p.z, h, v, px: p.x, pz: p.z, ph: h, y: 0, dy: 0, brake: 0, turn: 0, wait: 0, ign: 0, k: Math.random(), crash: 0, vx: 0, vz: 0, w: 0, horn: 0, circ: [], dead: false };
     for (let j = 0; j < g + 1; j++) c.circ.push({ x: 0, z: 0, r: T.r, off: (j / g * 2 - 1) * (T.L - T.r), car: c, m: T.m, vx: 0, vz: 0, push: (nx: number, nz: number, j: number, px: number, pz: number, pen: number) => this.bump(c, nx, nz, j, px, pz, pen) }); this.cars.push(c);
   }
@@ -60,6 +60,9 @@ export class Traffic {
     const m = this.types[c.t].m, L = this.types[c.t].L, iz = m * L * L * .42; if (!c.crash) { c.vx = Math.sin(c.h) * c.v; c.vz = Math.cos(c.h) * c.v; c.w = 0; } c.x -= nx * pen; c.z -= nz * pen; if (j <= 0) return;
     c.vx -= nx * j / m; c.vz -= nz * j / m; const rx = px - c.x, rz = pz - c.z; c.w = THREE.MathUtils.clamp(c.w - (rz * nx - rx * nz) * j / iz, -4, 4); if (j / m > .7 || c.crash) c.crash = .001; else c.v = Math.max(0, c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h));
   }
+  /** полегшені моделі для слабких пристроїв (робляться лише коли треба) */
+  setLite(v: boolean) { if (v === this.lite) return; this.lite = v; this.alt ||= makeCars(true).map((t, i) => { t.g.setAttribute('aS', this.st[i]); return t.g; }); this.im.forEach((m, i) => { m.geometry = v ? this.alt![i] : this.types[i].g; }); }
+  private lite = false; private alt: THREE.BufferGeometry[] | null = null;
   reset() { this.cars.length = 0; this.circles.length = 0; this.spawnT = -1; }
   step(dt: number, p: DriftPhysics, cam: THREE.Camera, deckY: number) {
     this.circles.length = 0; if (!this.E.length) return; const C = this.cars; this.spawnT += dt; const first = this.spawnT < 0;
@@ -74,12 +77,12 @@ export class Traffic {
       } else {
         while (c.i < c.path.length - 1) { const q = c.path[c.i]; if ((q.x - c.x) * s + (q.z - c.z) * k < 2.6 + c.v * .32) c.i++; else break; } if (c.path.length - c.i < 9 && !this.next(c) && c.i >= c.path.length - 1) { c.dead = true; continue; } if (c.i > 40) { c.path.splice(0, 30); c.i -= 30; }
         const q = c.path[c.i], a0 = Math.atan2(q.x - c.x, q.z - c.z) - c.h, a = Math.atan2(Math.sin(a0), Math.cos(a0)), far = c.path[Math.min(c.path.length - 1, c.i + 2 + (c.v * .28 | 0))], b0 = Math.atan2(far.x - c.x, far.z - c.z) - c.h, bend = Math.atan2(Math.sin(b0), Math.cos(b0)); c.turn = Math.abs(bend) > .42 ? -Math.sign(bend) : Math.abs(bend) < .15 ? 0 : c.turn;
-        let vt = VMAX[q.c] * (.86 + c.k * .24) * (c.t > 3 ? .8 : 1) * (1 - Math.min(.74, Math.abs(bend) * .95)); const block = (gap: number, v: number) => { vt = Math.min(vt, gap < GAP ? 0 : Math.sqrt(2 * 2.8 * (gap - GAP)) + Math.max(0, v)); }; c.ign -= dt; let held = false;
+        let vt = VMAX[q.c] * (.86 + c.k * .24) * (T.big ? .8 : 1) * (1 - Math.min(.74, Math.abs(bend) * .95)); const block = (gap: number, v: number) => { vt = Math.min(vt, gap < GAP ? 0 : Math.sqrt(2 * 2.8 * (gap - GAP)) + Math.max(0, v)); }; c.ign -= dt; let held = false;
         for (let j = 0; j < c.stops.length; j++) { const o = c.stops[j], f = (o.x - c.x) * s + (o.z - c.z) * k - T.L; if (f < -1.5) { if (Math.hypot(o.x - c.x, o.z - c.z) < T.L + 14) { c.stops.splice(j--, 1); } continue; } if (f > 34 || Math.hypot(o.x - c.x, o.z - c.z) > 40) break;
           if (o.k) { const t = ((U.uTime.value / 24 + (Math.abs(k) > .707 ? 0 : .5)) % 1) * 24; if (t > (f / Math.max(4, c.v) < 1.6 ? 12.6 : 11) && t < 22.5) { block(f + GAP, 0); held = true; } } else if (o.w < 5) { block(f + GAP + 1.8, 0); if (f < 7) { o.w += dt; let busy = false; for (const x of C) if (x !== c && !x.crash && x.v > 2 && x.e !== c.e && Math.hypot(x.x - o.x, x.z - o.z) < 24 && (o.x - x.x) * Math.sin(x.h) + (o.z - x.z) * Math.cos(x.h) > -2) { busy = true; break; } if (pv > 3 && Math.hypot(p.x - o.x, p.z - o.z) < 30 && (o.x - p.x) * p.vx + (o.z - p.z) * p.vz > 0) busy = true; if (!busy && o.w > .5) o.w = 9; } } break; }
         const R = 8 + c.v * 1.9; if (c.ign <= 0) for (const x of C) { if (x === c) continue; const dx = x.x - c.x, dz = x.z - c.z; if (Math.abs(dx) > R + 6 || Math.abs(dz) > R + 6) continue; const f = dx * s + dz * k, e = Math.abs(dx * k - dz * s), dh = Math.cos(x.h - c.h), w = 1.75 + (Math.abs(dh) < .75 ? this.types[x.t].L * .55 : 0); if (f > 0 && f < R + this.types[x.t].L && e < w && !(dh < -.6 && e > 1.2)) block(f - T.L - this.types[x.t].L * Math.max(.45, Math.abs(dh)), dh * x.v); }
-        if (Math.abs(deckY - c.y) < 1.5) { const dx = p.x - c.x, dz = p.z - c.z, f = dx * s + dz * k, e = Math.abs(dx * k - dz * s), rv = p.vx * s + p.vz * k; if (f > 0 && f < R + 3 && e < 1.9 + Math.min(1, pv * .06)) { block(f - T.L - 2, rv); if (c.v < 1 && f < 12) { c.wait += dt; if (c.wait > 2.2 && c.horn <= 0) { c.horn = 4 + Math.random() * 4; this.onHorn(D, c.t > 3); } } } else if (D < 9 && c.horn <= 0) { const cl = Math.hypot(p.vx - s * c.v, p.vz - k * c.v); if (cl > 13) { this.onPass(cl); c.horn = 2.5; if (Math.abs(p.slip) > .35) this.onHorn(D, c.t > 3); } } }
-        const dv = vt - c.v; c.v = Math.max(0, c.v + THREE.MathUtils.clamp(dv * 2.4, -7.5, c.t > 3 ? 1.3 : 2.3) * dt); c.brake += ((dv < -.7 || c.v < .3 ? 1 : 0) - c.brake) * Math.min(1, dt * 9); if (c.v < .4 && !held) { c.wait += dt; if (c.wait > 5 + c.k * 5) { c.ign = 2.2; c.wait = 0; } } else if (c.v > 1) c.wait = 0;
+        if (Math.abs(deckY - c.y) < 1.5) { const dx = p.x - c.x, dz = p.z - c.z, f = dx * s + dz * k, e = Math.abs(dx * k - dz * s), rv = p.vx * s + p.vz * k; if (f > 0 && f < R + 3 && e < 1.9 + Math.min(1, pv * .06)) { block(f - T.L - 2, rv); if (c.v < 1 && f < 12) { c.wait += dt; if (c.wait > 2.2 && c.horn <= 0) { c.horn = 4 + Math.random() * 4; this.onHorn(D, !!T.big); } } } else if (D < 9 && c.horn <= 0) { const cl = Math.hypot(p.vx - s * c.v, p.vz - k * c.v); if (cl > 13) { this.onPass(cl); c.horn = 2.5; if (Math.abs(p.slip) > .35) this.onHorn(D, !!T.big); } } }
+        const dv = vt - c.v; c.v = Math.max(0, c.v + THREE.MathUtils.clamp(dv * 2.4, -7.5, T.big ? 1.3 : 2.3) * dt); c.brake += ((dv < -.7 || c.v < .3 ? 1 : 0) - c.brake) * Math.min(1, dt * 9); if (c.v < .4 && !held) { c.wait += dt; if (c.wait > 5 + c.k * 5) { c.ign = 2.2; c.wait = 0; } } else if (c.v > 1) c.wait = 0;
         const wr = THREE.MathUtils.clamp(a * 2.6, -1.25, 1.25) * Math.min(1, c.v / 5) * (T.L > 4 ? .8 : 1); c.h += wr * dt; c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt; c.vx = Math.sin(c.h) * c.v; c.vz = Math.cos(c.h) * c.v;
         // міст: висота полотна під передньою й задньою віссю
         if (c.path[Math.max(0, c.i - 1)].br || q.br) { const g = (o: number) => this.city.deck(c.x + s * o, c.z + k * o)?.y ?? 0, u = g(1.4), v = g(-1.4); c.y += ((u + v) / 2 - c.y) * .4; c.dy += ((u - v) / 2.8 - c.dy) * .3; } else { c.y *= .8; c.dy *= .8; }

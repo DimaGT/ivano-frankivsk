@@ -36,6 +36,9 @@ footer{position:fixed;right:28px;bottom:10px;font-size:12px;color:var(--dim)}foo
 @media (max-height:480px){#splash{padding:14px max(5vw,env(safe-area-inset-left)) 30px}.card{width:min(620px,74vw)}h1{font-size:40px}.sub{display:none}#go{padding:12px 20px;font-size:18px;margin-top:10px}.row{margin-top:9px}.row label{width:74px;font-size:13px}.seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.seg button,#spots button{padding:7px 11px;font-size:13px;white-space:nowrap;flex:none}footer{font-size:10px;bottom:6px;right:16px}#tools{flex-direction:row;top:auto;left:24px;bottom:150px}.touch #mini{top:44px;width:96px;height:96px}}
 @media (max-width:640px) and (orientation:portrait){.touch #dash{bottom:236px}#stick{width:40vw;left:16px;bottom:52px}#pads{right:14px;bottom:52px}#pads button{width:80px}footer{font-size:10px;left:16px;right:16px;bottom:8px}#tools{left:auto;right:18px;top:110px}}
 @media (prefers-reduced-motion:reduce){#feed div{animation-duration:2.3s;animation-timing-function:step-end}}
-.cockpit:not(.touch) #dash,.cockpit #mini{display:none}
+.cockpit #dash,.cockpit #mini{display:none}
 #quest{position:absolute;left:50%;top:22px;transform:translateX(-50%);padding:6px 14px;border-radius:8px;background:rgba(8,12,24,.62);font-size:16px;font-weight:600;white-space:pre;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .2s}#quest.on{opacity:1}#progress{margin:10px 0 0;font-size:13px;color:var(--dim)}
 @media (max-height:480px){#quest{top:8px;font-size:13px;padding:4px 10px}#progress{display:none}}@media (max-height:640px){#progress{display:none}}
+
+#handHint{display:block;margin-top:7px;font-size:13px;color:var(--dim)}
+@media (max-height:480px){#handHint{display:none}}
