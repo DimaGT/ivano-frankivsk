@@ -19,11 +19,11 @@ export async function unpack(s: string): Promise<number[] | null> {
   } catch { return null; }
 }
 export async function challengeLink(id: string, v: number, a: number, by: string, car: number, g: number[]) { return `${base()}?race=${encodeURIComponent(id)}&s=${Math.round(v)}&a=${a}&c=${car}${by ? '&by=' + encodeURIComponent(by.slice(0, 20)) : ''}#g=${await pack(g)}`; }
-export interface Opened { at?: [number, number, number, string]; ch?: Challenge }
+export interface Opened { at?: [number, number, number, string]; ch?: Challenge; /** траса з майданчика */ lot?: string }
 /** що просить адреса сторінки */
 export async function opened(): Promise<Opened> {
   const P = new URLSearchParams(location.search), o: Opened = {}, at = (P.get('at') || '').split(',').map(Number); if (at.length >= 2 && at.every(Number.isFinite)) o.at = [at[0], at[1], (at[2] || 0) / 100, (P.get('n') || 'Місце').slice(0, 60)];
-  const id = P.get('race'); if (id) { const g = /[#&]g=([\w-]+)/.exec(location.hash); o.ch = { id: id.slice(0, 40), v: Math.max(0, +(P.get('s') || 0) || 0), a: Math.max(0, Math.min(3, +(P.get('a') || 0) | 0)), by: (P.get('by') || '').replace(/[<>]/g, '').slice(0, 20), car: +(P.get('c') || 0) | 0, g: g ? await unpack(g[1]) : null }; } return o;
+  const lot = P.get('lot'); if (lot && lot.length < 6000 && /^[\w-]+$/.test(lot)) o.lot = lot; const id = P.get('race'); if (id) { const g = /[#&]g=([\w-]+)/.exec(location.hash); o.ch = { id: id.slice(0, 40), v: Math.max(0, +(P.get('s') || 0) || 0), a: Math.max(0, Math.min(3, +(P.get('a') || 0) | 0)), by: (P.get('by') || '').replace(/[<>]/g, '').slice(0, 20), car: +(P.get('c') || 0) | 0, g: g ? await unpack(g[1]) : null }; } return o;
 }
 /** телефонне меню «Поділитися» або копія в буфер; повертає, що саме сталося */
 export async function share(title: string, text: string, url: string, file?: File): Promise<'shared' | 'copied' | 'cancel' | 'fail'> {

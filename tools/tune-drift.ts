@@ -1,8 +1,8 @@
 // Зведення по фізиці: чи можна тримати занос людською реакцією, і чи не тримається він сам. node tools/tune-drift.ts
 import { ASSIST, DriftPhysics, params } from '../src/car/DriftPhysics.ts';
 const D = 57.3, A = { mu: 1, drag: 0, kind: 0 }, S = { mu: .76, drag: .45, kind: 1 };
-for (const a of process.argv.slice(2)) { const [k, v] = a.split('='); if (k.includes('.')) { const [i, q] = k.split('.'); (ASSIST as any)[i][q] = +v; } else (params as any)[k] = +v; }
-const mk = (lv: number, v0: number) => { const c = new DriftPhysics(); c.assist = lv; c.reset(0, 0, 0); c.vz = v0; c.u = c.speed = v0; c.gear = 2; c.wheelW = v0 / .345; return c; };
+const MOD: Record<string, number> = {}; for (const a of process.argv.slice(2)) { const [k, v] = a.split('='); if (k.startsWith('mod.')) MOD[k.slice(4)] = +v; else if (k.includes('.')) { const [i, q] = k.split('.'); (ASSIST as any)[i][q] = +v; } else (params as any)[k] = +v; }
+const mk = (lv: number, v0: number) => { const c = new DriftPhysics(); Object.assign(c.mod, MOD); c.assist = lv; c.reset(0, 0, 0); c.vz = v0; c.u = c.speed = v0; c.gear = 2; c.wheelW = v0 / .345; return c; };
 function drive(lv: number, want: number, lagT: number, v0: number, sf = A, hb = .32, flip = 0) { // «водій» із затримкою lagT; flip — перекладка кожні flip с
   const c = mk(lv, v0), q: number[][] = [], lag = Math.round(lagT * 60); let st = 0, ok = 0, n = 0, spin = 0, V = 0, bs = 0, b2 = 0, dir = 1, sw = 0, ent = 0; const T = 12;
   for (let i = 0; i < T * 60; i++) { const t = i / 60; if (flip && t > 2 && Math.floor(t / flip) % 2 !== sw) { sw ^= 1; dir = -dir; ent = t; }

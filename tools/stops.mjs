@@ -1,0 +1,5 @@
+// Список зупинок для рейсу № 55: бере вже розставлені зупинки з чанків (вид 11) і назву найближчої вулиці. node tools/stops.mjs
+import fs from 'node:fs'; const D = 'public/city/', I = JSON.parse(fs.readFileSync(D + 'index.json', 'utf8')), out = [];
+const near = (x, z) => { let b = -1, d = 40; for (const [p, , n] of I.map) { if (n < 0) continue; for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], az = p[i + 1], ux = p[i + 2] - ax, uz = p[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))), e = Math.hypot(x - ax - ux * t, z - az - uz * t); if (e < d) { d = e; b = n; } } } return b < 0 ? '' : I.names[b]; };
+for (const f of fs.readdirSync(D)) { const m = /^(-?\d+)_(-?\d+)\.json$/.exec(f); if (!m) continue; for (const e of JSON.parse(fs.readFileSync(D + f, 'utf8')).ex || []) if (e[3] === 11) { const x = m[1] * I.size + e[0] / 100, z = m[2] * I.size + e[1] / 100; out.push([+x.toFixed(1), +z.toFixed(1), near(x, z)]); } }
+fs.writeFileSync(D + 'stops.json', JSON.stringify(out)); console.log('зупинок', out.length, 'без вулиці', out.filter(e => !e[2]).length, out.slice(0, 3));

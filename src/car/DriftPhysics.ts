@@ -5,7 +5,7 @@
 
 export interface Input { throttle: number; brake: number; steer: number; handbrake: boolean; /** зчеплення витиснуте: оберти ростуть, відпустиш — удар по задніх колесах */ clutch?: boolean }
 export interface Surface { mu: number; drag: number; kind: number } // kind: 0 асфальт, 1 сніг, 2 лід, 3 бруківка/тротуар
-export interface Obstacles { segs: ArrayLike<number>; nSeg: number; circles: { x: number; z: number; r: number; hit?: (speed: number, vx: number, vz: number) => boolean; /** рухоме тіло: маса, швидкість і відповідь на удар */ m?: number; vx?: number; vz?: number; push?: (nx: number, nz: number, j: number, px: number, pz: number, pen: number) => void }[] }
+export interface Obstacles { segs: ArrayLike<number>; nSeg: number; circles: { x: number; z: number; r: number; hit?: (speed: number, vx: number, vz: number) => boolean; /** м'який сніг: гальмує, але не б'є */ soft?: boolean; /** рухоме тіло: маса, швидкість і відповідь на удар */ m?: number; vx?: number; vz?: number; push?: (nx: number, nz: number, j: number, px: number, pz: number, pen: number) => void }[] }
 
 export const params = {
   mass: 1620, iz: 2900, a: 1.36, b: 1.45, cg: 0.53, R: 0.345, track: 1.6,
@@ -44,9 +44,16 @@ const G = 9.81;
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 const torque = (rpm: number) => rpm < 1900 ? 300 + 250 * clamp((rpm - 700) / 1200, 0, 1) : rpm < 5500 ? 560 : rpm < REDLINE ? 560 - 130 * (rpm - 5500) / 1800 : 0;
 
+/** усе, що відрізняє одну машину від іншої для фізики. mk і rk — вага й оберти відносно M3: від них рахуються гальма й точки перемикання; box — радіус і виліт кіл, якими авто торкається стін */
+export interface Motor { P: typeof params; A: typeof AUTO; g: number[]; F: number; rev: number; idle: number; red: number; tq: (rpm: number) => number; mk: number; rk: number; box: [number, number] }
+export const M3: Motor = { P: params, A: AUTO, g: GEARS, F: FINAL, rev: REV, idle: IDLE, red: REDLINE, tq: torque, mk: 1, rk: 1, box: [0.93, 1.42] };
+/** інша машина: лише те, чим вона не схожа на M3 */
+export const motor = (P: Partial<typeof params>, A: Partial<typeof AUTO>, o: Omit<Motor, 'P' | 'A' | 'mk' | 'rk'>): Motor => { const q = { ...params, ...P }; return { ...o, P: q, A: { ...AUTO, mass: q.mass, iz: q.iz, a: q.a, b: q.b, cg: q.cg, R: q.R, keepSpeed: AUTO.keepSpeed * q.mass / params.mass, ...A }, mk: q.mass / params.mass, rk: o.red / REDLINE }; };
+
 export class DriftPhysics {
+  /** двигун, коробка, вага й габарити машини, якою їдемо */ E: Motor = M3;
   x = 0; z = 0; heading = 0; vx = 0; vz = 0; r = 0;
-  steer = 0; wheelW = 0; frontW = 0; rpm = IDLE; gear = 1; shiftT = 0; reverse = false;
+  steer = 0; wheelW = 0; frontW = 0; rpm = 900; gear = 1; shiftT = 0; reverse = false;
   slip = 0; drift = 0; drifting = false; speed = 0; u = 0; v = 0;
   ax = 0; ay = 0; rearSlide = 0; frontSlide = 0; load = 0; throttle = 0; boost = 0;
   impact = 0; impactX = 0; impactZ = 0; justShifted = 0;
@@ -56,11 +63,14 @@ export class DriftPhysics {
   /** підресорена маса: бічне й поздовжнє прискорення, як їх «відчуває» кузов (із запізненням пружин), м/с² */
   roll = 0; pitch = 0; private rollV = 0; private pitchV = 0;
   /** 0–1: зчеплення витиснуте; kick — поштовх після відпускання */ clutch = 0; kick = 0;
+  /** тюнінг: потужність, викрут керма 0–1, шини спереду й ззаду; «Автопілот» його не бачить */ mod = { pow: 1, lock: 0, front: 1, rear: 1, /** гальма: сила й те, скільки зчеплення вони вміють забрати */ brk: 0 };
+  /** політ (рахує Air.ts): у повітрі; висота над землею й швидкість угору; ніс угору та крен, рад; час у повітрі; land — швидкість удару в крок приземлення; over — ще лежимо на даху, с */
+  air = false; up = 0; vUp = 0; nose = 0; lean = 0; wN = 0; wL = 0; airT = 0; land = 0; landN = 0; landL = 0; sit = 0; over = 0; brakeIn = 0;
   private handbrake = false; private path = 0; private fyf = 0; private fyr = 0;
 
   reset(x: number, z: number, h: number) {
     this.x = x; this.z = z; this.heading = h; this.vx = this.vz = this.r = 0;
-    this.steer = this.wheelW = this.frontW = 0; this.gear = 1; this.drift = 0; this.slip = 0; this.fyf = this.fyr = 0; this.path = 0; this.roll = this.rollV = this.pitch = this.pitchV = 0; this.kick = this.clutch = 0; this.reverse = false; this.burnout = false; this.ax = this.ay = 0;
+    this.steer = this.wheelW = this.frontW = 0; this.gear = 1; this.drift = 0; this.slip = 0; this.fyf = this.fyr = 0; this.path = 0; this.roll = this.rollV = this.pitch = this.pitchV = 0; this.kick = this.clutch = 0; this.reverse = false; this.burnout = false; this.ax = this.ay = 0; this.air = false; this.up = this.vUp = this.nose = this.lean = this.wN = this.wL = this.airT = this.land = this.sit = this.over = 0;
   }
 
   /** один фіксований крок 1/60 с */
@@ -75,35 +85,42 @@ export class DriftPhysics {
     this.burnout = !this.reverse && !inp.handbrake && thr > 0.5 && brk > 0.3 && (this.burnout ? this.speed < 16 : this.speed < 15 && this.drift < 0.3);
     // газ і турбіни мають інерцію: педаль не вмикає 550 Нм миттєво
     const auto = this.assist === 0; this.throttle += (thr - this.throttle) * (auto ? 0.35 : thr > this.throttle ? 0.2 : 0.34);
-    if (inp.clutch && !this.reverse && !auto) this.clutch = 1; else { if (this.clutch > 0.5) this.kick = clamp((this.rpm - Math.abs(this.wheelW) * GEARS[this.gear - 1] * FINAL * 9.549) / 2600, 0, 1); this.clutch = 0; }
+    if (inp.clutch && !this.reverse && !auto) this.clutch = 1; else { if (this.clutch > 0.5) this.kick = clamp((this.rpm - Math.abs(this.wheelW) * this.E.g[this.gear - 1] * this.E.F * 9.549) / 2600, 0, 1); this.clutch = 0; }
     this.kick = Math.max(0, this.kick - DT / 0.32);
-    this.boost += ((thr > 0.5 && this.rpm > 2200 ? 1 : 0) - this.boost) * (thr > 0.5 ? (auto ? 0.06 : 0.045) : auto ? 0.25 : 0.16);
+    this.boost += ((thr > 0.5 && this.rpm > 2200 * this.E.rk ? 1 : 0) - this.boost) * (thr > 0.5 ? (auto ? 0.06 : 0.045) : auto ? 0.25 : 0.16);
     this.handbrake = inp.handbrake; this.gearbox(thr, DT);
     for (let i = 0; i < N; i++) { if (auto) this.subAuto(dt, this.throttle, brk, inp, sf, sr); else this.sub(dt, this.throttle, brk, inp, sf, sr); if (obs && (i & 1)) this.collide(obs); }
     if (auto) { this.roll += (this.ay - this.roll) * 0.12; this.pitch += (this.ax - this.pitch) * 0.12; }
     this.speed = Math.hypot(this.vx, this.vz);
   }
 
+  /** крок у повітрі: шини нічого не тримають, авто летить і докручується, як відірвалось */
+  glide(inp: Input, obs: Obstacles | null) {
+    const DT = 1 / 60, on = this.over > 0; this.impact = 0; this.justShifted = 0; this.burnout = false; this.brakeIn = on ? 0 : inp.brake; this.throttle += ((on ? 0 : inp.throttle) - this.throttle) * .25; this.handbrake = inp.handbrake; const w = inp.handbrake || inp.brake > .3 ? 0 : (this.throttle * 95 + this.speed / this.E.P.R * (1 - this.throttle)); this.wheelW += (w - this.wheelW) * .05; this.rpm += (this.E.idle + this.throttle * (this.E.red - this.E.idle - 200) - this.rpm) * .12; this.steer += clamp((on ? 0 : inp.steer) * .45 - this.steer, -.08, .08);
+    this.r = clamp(this.r + (on ? 0 : inp.steer) * .5 * DT, -3.4, 3.4); this.heading += this.r * DT; this.x += this.vx * DT; this.z += this.vz * DT; if (obs && this.up < 2.4) this.collide(obs); const s = Math.sin(this.heading), c = Math.cos(this.heading); this.u = this.vx * s + this.vz * c; this.v = this.vx * c - this.vz * s; this.speed = Math.hypot(this.vx, this.vz); this.slip = this.speed > 4 ? Math.atan2(this.v, this.u) : 0;
+    this.drifting = false; this.drift *= .97; this.rearSlide = this.frontSlide = 0; this.ax *= .9; this.ay *= .9; this.roll *= .93; this.pitch *= .93; this.rollV *= .9; this.pitchV *= .9; this.fyf *= .8; this.fyr *= .8; this.path = this.r; this.frontW *= .998;
+  }
+
   private gearbox(thr: number, dt: number) {
     if (this.shiftT > 0) this.shiftT -= dt;
-    const slipW = Math.abs(this.wheelW) * params.R, ground = this.speed;
+    const slipW = Math.abs(this.wheelW) * this.E.P.R, ground = this.speed;
     // у заносі колеса буксують — орієнтуємось переважно на реальну швидкість
     const ref = ground + (slipW - ground) * (this.drift > 0.4 ? 0.35 : 0.75);
-    const rpmAt = (g: number) => ref / params.R * GEARS[g - 1] * FINAL * 9.549;
+    const rpmAt = (g: number) => ref / this.E.P.R * this.E.g[g - 1] * this.E.F * 9.549;
     if (this.reverse) { this.gear = 1; return; }
-    if (this.burnout) { if (this.gear > 2) this.gear = 2; else if (this.gear === 1 && this.rpm > 6800 && this.shiftT <= 0) { this.gear = 2; this.shiftT = 0.22; this.justShifted = 1; } return; }
-    if (this.manual && this.assist) { const g = clamp(this.gear + this.want, 1, 7); if (this.want && this.shiftT <= 0 && g !== this.gear) { if (rpmAt(g) < REDLINE + 300) { this.justShifted = this.want; this.gear = g; this.shiftT = this.justShifted > 0 ? 0.16 : 0.14; } this.want = 0; } else if (g === this.gear) this.want = 0; return; }
+    if (this.burnout) { if (this.gear > 2) this.gear = 2; else if (this.gear === 1 && this.rpm > 6800 * this.E.rk && this.shiftT <= 0) { this.gear = 2; this.shiftT = 0.22; this.justShifted = 1; } return; }
+    if (this.manual && this.assist) { const g = clamp(this.gear + this.want, 1, this.E.g.length); if (this.want && this.shiftT <= 0 && g !== this.gear) { if (rpmAt(g) < this.E.red + 300) { this.justShifted = this.want; this.gear = g; this.shiftT = this.justShifted > 0 ? 0.16 : 0.14; } this.want = 0; } else if (g === this.gear) this.want = 0; return; }
     if (this.clutch) return;
     // у заносі передачу тримаємо: перемикання посеред дуги збивало б тягу
-    if (this.assist && this.speed > 7 && (this.drift > 0.3 || this.handbrake) && this.shiftT <= 0) { if (this.gear < 7 && this.rpm > 7150 && rpmAt(this.gear) > 6500) { this.gear++; this.shiftT = 0.16; this.justShifted = 1; } else if (this.gear > 2 && rpmAt(this.gear - 1) < 4300) { this.gear--; this.shiftT = 0.16; this.justShifted = -1; } return; }
+    if (this.assist && this.speed > 7 && (this.drift > 0.3 || this.handbrake) && this.shiftT <= 0) { if (this.gear < this.E.g.length && this.rpm > 7150 * this.E.rk && rpmAt(this.gear) > 6500 * this.E.rk) { this.gear++; this.shiftT = 0.16; this.justShifted = 1; } else if (this.gear > 2 && rpmAt(this.gear - 1) < 4300 * this.E.rk) { this.gear--; this.shiftT = 0.16; this.justShifted = -1; } return; }
     if (this.shiftT <= 0) {
-      if (this.gear < 7 && rpmAt(this.gear) > (thr > 0.6 ? 6700 : 3600)) { this.gear++; this.shiftT = 0.22; this.justShifted = 1; }
-      else if (this.gear > 1 && rpmAt(this.gear - 1) < (thr > 0.6 ? 5000 : 2300)) { this.gear--; this.shiftT = 0.2; this.justShifted = -1; }
+      if (this.gear < this.E.g.length && rpmAt(this.gear) > (thr > 0.6 ? 6700 : 3600) * this.E.rk) { this.gear++; this.shiftT = 0.22; this.justShifted = 1; }
+      else if (this.gear > 1 && rpmAt(this.gear - 1) < (thr > 0.6 ? 5000 : 2300) * this.E.rk) { this.gear--; this.shiftT = 0.2; this.justShifted = -1; }
     }
   }
 
   private sub(dt: number, thr: number, brk: number, inp: Input, sf: Surface, sr: Surface) {
-    const P = params, A = ASSIST[this.assist], L = P.a + P.b, bo = this.burnout;
+    const P = this.E.P, A = ASSIST[this.assist], M = this.mod, L = P.a + P.b, bo = this.burnout;
     const s = Math.sin(this.heading), c = Math.cos(this.heading);
     const u = this.vx * s + this.vz * c, v = this.vx * c - this.vz * s;
     const V = Math.hypot(u, v), au = Math.abs(u), beta0 = V > 2.5 ? Math.atan2(v, au) : 0;
@@ -112,10 +129,10 @@ export class DriftPhysics {
     const maxSteer = 0.58 / (1 + Math.pow(V / 17, 1.6)) + 0.045;
     const fast = clamp((V - 4) / 5, 0, 1) * (u > 0 ? 1 : 0);
     const betaF = Math.atan2(v + P.a * this.r, Math.max(u, 2));
-    const cs = clamp(betaF, -0.85, 0.85) * A.caster * fast * clamp((Math.abs(betaF) - 0.05) / 0.12, 0, 1);
-    const range = maxSteer + (0.36 - maxSteer) * clamp(this.drift * V / 9, 0, 1) * (maxSteer < 0.36 ? 1 : 0);
-    const want = clamp(inp.steer * range + cs, -0.68, 0.68);
-    this.steer += clamp(want - this.steer, -P.steerRate * dt, P.steerRate * dt);
+    const cs = clamp(betaF, -0.85 - 0.1 * M.lock, 0.85 + 0.1 * M.lock) * A.caster * fast * clamp((Math.abs(betaF) - 0.05) / 0.12, 0, 1);
+    const wide = 0.36 + 0.10 * M.lock, range = maxSteer + (wide - maxSteer) * clamp(this.drift * V / 9, 0, 1) * (maxSteer < wide ? 1 : 0), stop = 0.68 + 0.15 * M.lock;
+    const want = clamp(inp.steer * range + cs, -stop, stop);
+    this.steer += clamp(want - this.steer, -P.steerRate * (1 + 0.15 * M.lock) * dt, P.steerRate * (1 + 0.15 * M.lock) * dt);
     const del = this.steer;
 
     // --- підвіска: вага перетікає не миттєво, а разом із кузовом ---
@@ -129,13 +146,13 @@ export class DriftPhysics {
     const ef = (1 - P.loadSens * kf2 * kf2) * (1 - 0.10 * (Fzf / (W * P.b / L) - 1)), er = (1 - P.loadSens * kr2 * kr2) * (1 - 0.10 * (Fzr / (W * P.a / L) - 1));
 
     // --- двигун -> задня вісь ---
-    const ratio = this.reverse ? -REV * FINAL : GEARS[this.gear - 1] * FINAL;
+    const ratio = this.reverse ? -this.E.rev * this.E.F : this.E.g[this.gear - 1] * this.E.F;
     const wEng = this.wheelW * ratio, open = this.clutch > 0.5;
-    const eng = open ? IDLE + thr * (REDLINE - IDLE) : Math.max(wEng * 9.549, IDLE + thr * 2600);
-    this.rpm += (clamp(eng, IDLE, REDLINE + 150) - this.rpm) * Math.min(1, dt * (open ? 7 : this.kick > 0 ? 9 : 22));
-    let Te = this.shiftT > 0.08 ? 0 : torque(Math.max(this.rpm, IDLE)) * thr * (0.62 + 0.38 * this.boost) * P.power;
-    if (wEng * 9.549 > REDLINE) Te = 0;
-    if (open) Te = 0; else Te += 620 * this.kick * this.kick; // накопичена енергія маховика
+    const eng = open ? this.E.idle + thr * (this.E.red - this.E.idle) : Math.max(wEng * 9.549, this.E.idle + thr * 2600);
+    this.rpm += (clamp(eng, this.E.idle, this.E.red + 150) - this.rpm) * Math.min(1, dt * (open ? 7 : this.kick > 0 ? 9 : 22));
+    let Te = this.shiftT > 0.08 ? 0 : this.E.tq(Math.max(this.rpm, this.E.idle)) * thr * (0.62 + 0.38 * this.boost) * P.power * M.pow;
+    if (wEng * 9.549 > this.E.red) Te = 0;
+    if (open) Te = 0; else Te += 620 * this.E.mk * this.kick * this.kick; // накопичена енергія маховика
     // тяговий контроль лише на прямій: старт чіпкий, а з кермом — задок вільний
     const straight = (1 - clamp(Math.abs(inp.steer) * 2.2, 0, 1)) * (1 - this.drift) * clamp(1 - Math.abs(beta0) * 6, 0, 1) * (this.kick > 0 ? 0 : 1);
     const spin = (this.wheelW * P.R * (this.reverse ? -1 : 1) - au) / Math.max(au, 3.5);
@@ -144,13 +161,13 @@ export class DriftPhysics {
     const Tw = (Te * 0.9 - engBrake) * ratio;
 
     // --- задні шини, комбіноване ковзання ---
-    const muR = sr.mu * P.rearGrip * er, muF = sf.mu * P.frontGrip * ef, rel = Math.min(1, dt * (Math.max(V, 2) / P.relax + 4));
+    const muR = sr.mu * P.rearGrip * M.rear * er, muF = sf.mu * P.frontGrip * M.front * ef, rel = Math.min(1, dt * (Math.max(V, 2) / P.relax + 4));
     const vyr = v - P.b * this.r, dR = Math.max(au, Math.abs(this.wheelW * P.R) * P.slipD, 3.5);
     const kx = (this.wheelW * P.R - u) / dR, ky = -vyr / dR; // спільний знаменник: сила йде рівно проти вектора ковзання
     const kr = Math.hypot(kx, ky) + 1e-6, Fr = muR * Fzr * curve(kr, 9);
     const Fxr = Fr * kx / kr; this.fyr += (Fr * ky / kr - this.fyr) * rel; const Fyr = this.fyr;
     const I = 3 + 0.16 * ratio * ratio * (this.shiftT > 0.08 || open ? 0.12 : 1) * (inp.handbrake ? 0 : 1);
-    const Tb = brk * (bo ? 250 : 1500) + (inp.handbrake ? 5200 : 0);
+    const Tb = (brk * (bo ? 250 : 1500 + 330 * M.brk) + (inp.handbrake ? 5200 : 0)) * this.E.mk;
     this.wheelW += ((inp.handbrake ? Tw * 0.1 : Tw) - Fxr * P.R) / I * dt;
     const db = Tb / I * dt; this.wheelW = Math.abs(this.wheelW) < db ? 0 : this.wheelW - Math.sign(this.wheelW) * db;
 
@@ -159,7 +176,7 @@ export class DriftPhysics {
     const uf = u * cd + vyf * sd, wf = -u * sd + vyf * cd;
     const kyf = -wf / Math.max(Math.abs(uf), 3.5), kf = Math.abs(kyf) + 1e-6;
     const cap = muF * Fzf; this.fyf += (cap * curve(kf, 8.5) * Math.sign(kyf) - this.fyf) * rel; let Flat = this.fyf;
-    const Fbf = -clamp(uf * 4, -1, 1) * Math.min(brk * 9800, cap * 0.92);
+    const Fbf = -clamp(uf * 4, -1, 1) * Math.min(brk * (9800 + 2600 * M.brk) * this.E.mk, cap * (0.92 + 0.07 * M.brk));
     Flat *= Math.sqrt(Math.max(0.12, 1 - (Fbf / cap) ** 2));
     const Fxf = Fbf * cd - Flat * sd, Fyf = Fbf * sd + Flat * cd;
     this.frontW = uf / P.R;
@@ -210,7 +227,7 @@ export class DriftPhysics {
 
   /** «Автопілот»: попередня модель — сама тримає кут і дугу */
   private subAuto(dt: number, thr: number, brk: number, inp: Input, sf: Surface, sr: Surface) {
-    const P = AUTO, L = P.a + P.b, bo = this.burnout;
+    const P = this.E.A, L = P.a + P.b, bo = this.burnout;
     const s = Math.sin(this.heading), c = Math.cos(this.heading);
     let u = this.vx * s + this.vz * c, v = this.vx * c - this.vz * s;
     const V = Math.hypot(u, v), au = Math.abs(u), beta0 = V > 2.5 ? Math.atan2(v, au) : 0;
@@ -229,11 +246,11 @@ export class DriftPhysics {
     const Fzf = W * P.b / L - tr, Fzr = W * P.a / L + tr;
 
     // --- двигун -> задня вісь ---
-    const ratio = this.reverse ? -REV * FINAL : GEARS[this.gear - 1] * FINAL;
-    const wEng = this.wheelW * ratio, clutch = Math.max(wEng * 9.549, IDLE + thr * 2600);
-    this.rpm += (clamp(clutch, IDLE, REDLINE + 150) - this.rpm) * Math.min(1, dt * 22);
-    let Te = this.shiftT > 0.08 ? 0 : torque(Math.max(this.rpm, IDLE)) * thr * (0.72 + 0.28 * this.boost) * P.power;
-    if (wEng * 9.549 > REDLINE) Te = 0;
+    const ratio = this.reverse ? -this.E.rev * this.E.F : this.E.g[this.gear - 1] * this.E.F;
+    const wEng = this.wheelW * ratio, clutch = Math.max(wEng * 9.549, this.E.idle + thr * 2600);
+    this.rpm += (clamp(clutch, this.E.idle, this.E.red + 150) - this.rpm) * Math.min(1, dt * 22);
+    let Te = this.shiftT > 0.08 ? 0 : this.E.tq(Math.max(this.rpm, this.E.idle)) * thr * (0.72 + 0.28 * this.boost) * P.power;
+    if (wEng * 9.549 > this.E.red) Te = 0;
     // тяговий контроль лише на прямій: старт чіпкий, а з кермом — задок вільний
     const straight = (1 - clamp(Math.abs(inp.steer) * 2.2, 0, 1)) * (1 - this.drift) * clamp(1 - Math.abs(beta0) * 6, 0, 1);
     const spin = (this.wheelW * P.R * (this.reverse ? -1 : 1) - au) / Math.max(au, 3.5);
@@ -248,7 +265,7 @@ export class DriftPhysics {
     const kr = Math.hypot(kx, ky) + 1e-6, Fr = muR * Fzr * curve(kr, 9);
     const Fxr = Fr * kx / kr, Fyr = Fr * ky / kr;
     const I = 3 + 0.16 * ratio * ratio * (this.shiftT > 0.08 ? 0.2 : 1) * (inp.handbrake ? 0 : 1);
-    let Tb = brk * (bo ? 250 : 1500) + (inp.handbrake ? 5200 : 0);
+    let Tb = (brk * (bo ? 250 : 1500) + (inp.handbrake ? 5200 : 0)) * this.E.mk;
     this.wheelW += ((inp.handbrake ? Tw * 0.1 : Tw) - Fxr * P.R) / I * dt;
     const db = Tb / I * dt; this.wheelW = Math.abs(this.wheelW) < db ? 0 : this.wheelW - Math.sign(this.wheelW) * db;
 
@@ -257,7 +274,7 @@ export class DriftPhysics {
     const uf = u * cd + vyf * sd, wf = -u * sd + vyf * cd;
     const kyf = -wf / Math.max(Math.abs(uf), 3.5), kf = Math.abs(kyf) + 1e-6;
     const cap = muF * Fzf; let Flat = cap * curve(kf, 8.5) * Math.sign(kyf);
-    const Fbf = -clamp(uf * 4, -1, 1) * Math.min(brk * 9800, cap * 0.92);
+    const Fbf = -clamp(uf * 4, -1, 1) * Math.min(brk * 9800 * this.E.mk, cap * 0.92);
     Flat *= Math.sqrt(Math.max(0.12, 1 - (Fbf / cap) ** 2));
     const Fxf = Fbf * cd - Flat * sd, Fyf = Fbf * sd + Flat * cd;
     this.frontW = uf / P.R;
@@ -317,8 +334,8 @@ export class DriftPhysics {
   }
 
   private collide(o: Obstacles) {
-    const s = Math.sin(this.heading), c = Math.cos(this.heading), rad = 0.93;
-    for (const off of [1.42, 0, -1.42]) {
+    const s = Math.sin(this.heading), c = Math.cos(this.heading), [rad, reach] = this.E.box;
+    for (const off of reach > 2 ? [reach, reach / 2, 0, -reach / 2, -reach] : [reach, 0, -reach]) {
       let px = this.x + s * off, pz = this.z + c * off;
       for (let i = 0; i < o.nSeg; i++) {
         const k = i * 4, x0 = o.segs[k], z0 = o.segs[k + 1], dx = o.segs[k + 2] - x0, dz = o.segs[k + 3] - z0;
@@ -329,14 +346,14 @@ export class DriftPhysics {
       for (const q of o.circles) {
         const nx = px - q.x, nz = pz - q.z, R = rad + q.r, d2 = nx * nx + nz * nz;
         if (d2 < R * R && d2 > 1e-9) {
-          if (q.hit && q.hit(this.speed, this.vx, this.vz)) { this.vx *= 0.93; this.vz *= 0.93; this.impact = Math.max(this.impact, 2.5); continue; }
+          if (q.hit && q.hit(this.speed, this.vx, this.vz)) { this.vx *= 0.93; this.vz *= 0.93; if (!q.soft) this.impact = Math.max(this.impact, 2.5); continue; }
           const d = Math.sqrt(d2); this.push(nx / d, nz / d, R - d, off, q.push ? q : undefined); px = this.x + s * off; pz = this.z + c * off;
         }
       }
     }
   }
   private push(nx: number, nz: number, pen: number, off: number, q?: Obstacles['circles'][number]) {
-    const P = params, s = Math.sin(this.heading), c = Math.cos(this.heading);
+    const P = this.E.P, s = Math.sin(this.heading), c = Math.cos(this.heading);
     if (q) { pen *= .5; } this.x += nx * pen; this.z += nz * pen;
     const rx = s * off, rz = c * off;                          // плече контакту
     const vx = this.vx + this.r * rz - (q ? q.vx! : 0), vz = this.vz - this.r * rx - (q ? q.vz! : 0), vn = vx * nx + vz * nz;

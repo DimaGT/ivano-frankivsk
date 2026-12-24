@@ -40,7 +40,7 @@ export class Vasyl {
   }
   private go(s: 'back' | 'walk') { this.state = s; this.t = 0; }
   private ask() {
-    const g = this.game, she = g.save.flag('she'); g.save.flag('vasylT', Math.floor(Date.now() / 1000)); g.ui.speak(N, ASK[she ? 1 : 0], 8);
+    const g = this.game, she = +g.garage.val('pShe'); g.save.flag('vasylT', Math.floor(Date.now() / 1000)); g.ui.speak(N, ASK[she ? 1 : 0], 8);
     const give = (v: number) => () => { if (v && !g.save.pay(-v)) v = 0; if (!v) { g.ui.speak(N, NO, 6); this.go('walk'); return; } const all = g.save.flag('vasylGave') + v; g.save.flag('vasylGave', all); this.nod = 1.1; if (v === 10) g.ui.speak(N, TEN, 8); if (v === 50) { g.ui.speak(N, FIFTY, 8); const p = g.d.car.phys, q = g.quests.next(p.x, p.z); if (q) setTimeout(() => { g.goTo(q.x, q.z, 'Подарунок'); g.d.hud.toast('Він показав на карті подарунок', 'rec'); }, 2600); }
       if (all >= 500 && !g.save.flag('vasylBook')) setTimeout(() => { g.save.flag('vasylBook', 1); this.shelf.visible = true; g.d.audio.chime(7); g.ui.card('<small>Стометрівка</small><h2>Він купив нову книжку</h2><p>А стару подарував тобі. Вона лежить на полиці біля заднього скла.</p>', [{ t: 'Дякую', k: 'main', on: () => { } }], 'ask'); }, v === 50 ? 6500 : 1800); setTimeout(() => { if (this.state === 'wait') this.go('back'); }, 5200); };
     g.ui.card('', [{ t: '1 ₴', on: give(1) }, { t: '10 ₴', on: give(10) }, { t: '50 ₴', on: give(50) }, { t: 'Нема дрібних', on: give(0) }], 'ask vasyl', 40000);

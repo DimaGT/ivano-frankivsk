@@ -1,6 +1,6 @@
 // Що чує машина: міряє вулицю для відлуння, керує магнітолою і показує її на екрані.
 import type { Game } from './Game';
-import { STATIONS, SILENT, OWN } from '../audio/Radio';
+import { DIAL, STATIONS, SILENT, OWN } from '../audio/Radio';
 import { prefs } from './Save';
 import { U } from '../scene/shared';
 import type { Room } from '../audio/Echo';
@@ -27,10 +27,12 @@ export class Stereo {
     const R = this.game.d.audio.radio, t = R.track; if (flash) this.t = 6; const h = R.st < 0 ? '<b>Магнітола</b><span>' + (LITE ? 'Торкнись' : 'E вмикає музику') + '</span>' : R.st === SILENT ? '<b>Магнітола</b><span>Тиша</span>' : `<b>${esc(t?.n || '')}</b><span>${esc([t?.a, STATIONS[R.st]].filter(Boolean).join(', '))}${R.playing ? '' : ', пауза'}</span>`;
     if (h !== this.shown) { this.shown = h; this.el.innerHTML = `<i></i><div>${h}</div>`; } this.el.className = [this.t > 0 || R.st < 0 ? 'on' : '', R.playing ? 'play' : '', R.st < 0 ? 'ask' : ''].join(' '); this.game.d.hud.radio = R.playing && t ? t.n : '';
   }
+  onWin: (v: boolean) => void = () => { }; redraw() { this.menu(); }
   /** рядок у меню */
   private menu() {
-    const R = this.game.d.audio.radio, el = document.querySelector<HTMLElement>('#radioSet'); if (!el) return; el.innerHTML = ''; const seg = document.createElement('div'); seg.className = 'seg'; STATIONS.forEach((n, k) => { if (!R.has(k) && k !== OWN) return; const b = document.createElement('button'); b.textContent = n; b.className = R.st === k ? 'on' : ''; b.onclick = () => k === OWN && !R.has(k) ? pick() : R.station(k); seg.append(b); }); const note = document.createElement('small');
+    const R = this.game.d.audio.radio, el = document.querySelector<HTMLElement>('#radioSet'); if (!el) return; el.innerHTML = ''; const seg = document.createElement('div'); seg.className = 'seg'; [...DIAL, SILENT].forEach(k => { const n = STATIONS[k]; if (!R.has(k) && k !== OWN) return; const b = document.createElement('button'); b.textContent = n; b.className = R.st === k ? 'on' : ''; b.onclick = () => k === OWN && !R.has(k) ? pick() : R.station(k); seg.append(b); }); const note = document.createElement('small');
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true; inp.hidden = true; const pick = () => inp.click(); inp.onchange = async () => { if (inp.files?.length && await R.add(inp.files)) R.station(OWN); }; const row = document.createElement('div'); row.className = 'seg own'; const add = document.createElement('button'); add.textContent = 'Додати свої треки'; add.onclick = pick; row.append(add); if (R.has(OWN)) { const x = document.createElement('button'); x.textContent = `Прибрати всі (${R.lists[OWN].length})`; x.onclick = () => void R.clear(); row.append(x); }
-    note.textContent = R.has(OWN) ? 'Твої файли лишаються на цьому пристрої. У кліпи ця музика не потрапляє.' : 'Можна грати під власні файли: вони нікуди не надсилаються.'; el.append(seg, row, note, inp); void prefs;
+    const win = document.createElement('div'); win.className = 'seg'; ['Вікна піднято', 'Вікна опущено'].forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.className = !!prefs.win === !!i ? 'on' : ''; b.onclick = () => { this.onWin(!!i); this.menu(); }; win.append(b); });
+    note.textContent = R.has(OWN) ? 'Твої файли лишаються на цьому пристрої. У кліпи ця музика не потрапляє.' : 'Можна грати під власні файли: вони нікуди не надсилаються.'; el.append(seg, win, row, note, inp); void prefs;
   }
 }

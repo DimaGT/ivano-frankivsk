@@ -1,5 +1,8 @@
 // Техно, зібране кодом: інструменти рахуються один раз, далі їх розставляє по часу секвенсор. Жодних файлів, жодних чужих прав.
-export interface Song { n: string; bpm: number; /** нота основи, MIDI */ root: number; /** зсув гармонії кожні два такти */ prog: number[]; /** 16 кроків: . тиша, цифри — ступінь ладу, велика літера — октавою вище */ bass: string; stab: string; arp: string; acid: string; hat: number; swing: number; /** яскравість мелодії */ tone: number }
+import { BASE } from './disco';
+export interface Song { n: string; bpm: number; /** нота основи, MIDI */ root: number; /** зсув гармонії кожні два такти */ prog: number[]; /** 16 кроків: . тиша, цифри — ступінь ладу, велика літера — октавою вище */ bass: string; stab: string; arp: string; acid: string; hat: number; swing: number; /** яскравість мелодії */ tone: number; /** жива гармонія замість техно: дискотека, хаус */ b?: Band }
+/** акорди потактово (півтони від основи); бас: 0 — основа акорду, 5 — квінта, 8 — октава; comp — удари акорду; lead — мелодія потактово, ступені ладу; kit: 0 диско, 1 хаус */
+export interface Band { ch: number[][]; bass: string; comp: string; lead: string[]; ci: string; bi: string; li: string; kit: 0 | 1 }
 export const SONGS: Song[] = [
   { n: 'Нічна Мазепи', bpm: 130, root: 41, prog: [0, 0, -4, -2], bass: '.00..00..00.0.00', stab: '...0..0....0....', arp: '0.4.7.4.A.7.4.2.', acid: '', hat: 1, swing: .04, tone: .55 },
   { n: 'Сніг і ксенон', bpm: 134, root: 38, prog: [0, 0, 3, -2], bass: '0.00.0.0.00.0.30', stab: '0.......0..0....', arp: '', acid: '0.03A.0.7.0.5.3.', hat: 2, swing: 0, tone: .7 },
@@ -13,7 +16,7 @@ const MINOR = [0, 2, 3, 5, 7, 8, 10], deg = (ch: string) => { const v = parseInt
 const FORM: Part[] = [{ b: 8, k: 1, c: 0, h: 0, ba: 0, st: 0, ar: 0, pd: 1, open: [.1, .3] }, { b: 8, k: 1, c: 1, h: 1, ba: 1, st: 0, ar: 0, pd: 0, open: [.2, .4] }, { b: 16, k: 1, c: 1, h: 1, ba: 1, st: 1, ar: 1, pd: 0, open: [.25, .7] }, { b: 8, k: 0, c: 0, h: 0, ba: 0, st: 0, ar: 1, pd: 1, open: [.7, .3] }, { b: 4, k: 0, c: 1, h: 1, ba: 0, st: 0, ar: 1, pd: 1, open: [.3, 1] }, { b: 24, k: 1, c: 1, h: 1, ba: 1, st: 1, ar: 1, pd: 1, open: [1, .8] }, { b: 8, k: 1, c: 1, h: 1, ba: 1, st: 1, ar: 0, pd: 0, open: [.6, .3] }, { b: 8, k: 1, c: 0, h: 1, ba: 0, st: 0, ar: 0, pd: 1, open: [.3, .1] }];
 export const BARS = FORM.reduce((s, p) => s + p.b, 0);
 
-type Bank = Record<string, AudioBuffer>;
+export type Bank = Record<string, AudioBuffer>;
 /** інструменти: базова нота мелодійних — MIDI 48 */
 export async function buildBank(c: BaseAudioContext): Promise<Bank> {
   const sr = c.sampleRate, B: Bank = {}, W = () => Math.random() * 2 - 1, TAU = Math.PI * 2, f0 = 440 * 2 ** ((48 - 69) / 12), rest = () => new Promise<void>(f => setTimeout(f, 0));
@@ -42,11 +45,20 @@ export class Sequencer {
   resume() { if (!this.on) this.play(this.song, this.bar); }
   /** 0–1: спалахує на кожен удар, згасає до наступного */
   get beat() { const t = this.c.currentTime; let v = 0; while (this.kicks.length > 1 && this.kicks[1] <= t) this.kicks.shift(); if (this.on && this.kicks.length && this.kicks[0] <= t) v = Math.exp(-(t - this.kicks[0]) * 7); return v; }
-  private hit(n: string, t: number, g: number, semi = 0, to: AudioNode = this.bus) { const s = this.c.createBufferSource(), v = this.c.createGain(); s.buffer = this.b[n]; s.playbackRate.value = 2 ** (semi / 12); v.gain.value = g; s.connect(v).connect(to); s.start(t); this.live.add(s); s.onended = () => { this.live.delete(s); v.disconnect(); }; }
+  private hit(n: string, t: number, g: number, semi = 0, to: AudioNode = this.bus) { if (!this.b[n]) return; const s = this.c.createBufferSource(), v = this.c.createGain(); s.buffer = this.b[n]; s.playbackRate.value = 2 ** (semi / 12); v.gain.value = g; s.connect(v).connect(to); s.start(t); this.live.add(s); s.onended = () => { this.live.delete(s); v.disconnect(); }; }
+  /** один крок живої гармонії */
+  private band(B: Band, P: Part, S: Song, t: number, q: number, bar: number, d: number, last: boolean, end: boolean, acc: number) {
+    const c = B.ch[bar % B.ch.length], N = (n: string, g: number, m: number, to: AudioNode) => this.hit(n, t, g, m - BASE[n], to), soft = B.kit === 1; if (P.k && q % 4 === 0 && !(last && q > 11 && !end)) { this.hit('kick', t, soft ? .66 : .84); this.kicks.push(t); const g = this.side.gain; g.setValueAtTime(soft ? .5 : .4, t); g.linearRampToValueAtTime(1, t + d * 2.6); }
+    if (P.c && (q === 4 || q === 12)) { if (soft) this.hit('clap', t, .34); else { this.hit('snare', t, .5); this.hit('clap', t, .2); } } if (last && !end && !soft && P.h && q > 11) this.hit('snare', t, .22 + (q - 12) * .09);
+    if (P.h) { if (q % 4 === 2) this.hit('open', t, soft ? .2 : .34); this.hit(soft ? 'shake' : 'hat', t, (soft ? .3 : .2) * acc); }
+    if (P.ba && B.bass[q] !== '.') N(B.bi, soft ? .72 : .62, S.root + c[0] + (B.bass[q] === '8' ? 12 : B.bass[q] === '5' ? 7 : 0) - (S.root > 42 ? 12 : 0), this.side); const up = S.root < 41 ? 24 : 12; if (P.st && B.comp[q] !== '.') for (const m of c) N(B.ci, soft ? .2 : .17, S.root + up + m, this.side); if (P.pd && q === 0) for (const m of c) N('str', soft ? .06 : .1, S.root + up + m, this.side);
+    if (P.ar) { const l = B.lead[bar % B.lead.length][q]; if (l !== '.') N(B.li, soft ? .34 : .36, S.root + 24 + deg(l), this.lead); }
+  }
   private fill() {
     if (this.c.state !== 'running') return; const now = this.c.currentTime, S = this.song, d = 60 / S.bpm / 4; if (this.t < now - .3) this.t = now + .05;
     while (this.t < now + .3) {
       const bar = this.step / 16 | 0; if (bar >= BARS) { this.stop(); this.onEnd(); return; } this.bar = bar; let b = bar, i = 0; while (b >= FORM[i].b) b -= FORM[i++].b; const P = FORM[i], q = this.step % 16, t = this.t + (q % 2 ? S.swing * d : 0), u = (b + q / 16) / P.b, last = b === P.b - 1, pr = S.prog[(bar >> 1) % S.prog.length], key = S.root - 48 + pr, acc = q % 4 === 0 ? 1 : q % 4 === 2 ? .8 : .55;
+      if (S.b) { this.band(S.b, P, S, t, q, bar, d, last, i === FORM.length - 1, acc); this.step++; this.t += d; if (q === 0 && b === 0 && i) this.hit('crash', t, .26); if (q % 4 === 0) this.lead.frequency.setTargetAtTime(5200 + 5000 * P.open[1], t, .2); continue; }
       if (P.k && q % 4 === 0 && !(last && q > 11 && i < FORM.length - 1)) { this.hit('kick', t, .92); this.kicks.push(t); const g = this.side.gain; g.setValueAtTime(.22, t); g.linearRampToValueAtTime(1, t + d * 3.1); }
       if (P.c && (q === 4 || q === 12)) this.hit('clap', t, .5); if (P.h) { if (q % 4 === 2) this.hit('open', t, .34); if (S.hat && (S.hat > 1 || q % 2 === 0 || Math.random() < .3)) this.hit('hat', t, .3 * acc + Math.random() * .05); if (i > 4 && q % 4 === 0) this.hit('ride', t, .5); } if (S.hat !== 1 && P.h && (q === 7 || q === 10 && bar % 2)) this.hit('rim', t, .3);
       if (P.ba && S.bass[q] !== '.') this.hit('bass', t, .78, key + deg(S.bass[q]), this.side); if (P.st && S.stab[q] !== '.') this.hit('stab', t, .30, key, this.lead);

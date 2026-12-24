@@ -1,0 +1,19 @@
+// Вода фонтана на Вічевому майдані: суцільна завіса з краю чаші, вінець струменів і високий стовп посередині, малі струмені в бічних чашах. Одна сітка, живе лише поблизу.
+import * as THREE from 'three';
+import { terrain, U } from '../scene/shared';
+
+export const FOUNTAIN = { x: -221, z: 258 };
+export class Fountain {
+  root: THREE.Mesh;
+  constructor() {
+    const V: number[] = [], T: number[] = [], q = (a: number[], b: number[], c: number[], d: number[], k: number, s: number, t0 = 0, t1 = 1) => { for (const [p, u, v] of [[a, 0, t0], [b, 1, t0], [c, 1, t1], [a, 0, t0], [c, 1, t1], [d, 0, t1]] as [number[], number, number][]) { V.push(...p); T.push(u + s, v, k); } };
+    /* завіса: 0 — плівка води, u — уздовж краю, v — униз */ const N = 48, R = (t: number) => 6.47 + .55 * t, Y = (t: number) => 2.78 - 2.36 * t * (.35 + .65 * t); for (let i = 0; i < N; i++) for (let j = 0; j < 4; j++) { const P = (e: number, t: number) => [Math.cos(e / N * 6.28319) * R(t), Y(t), Math.sin(e / N * 6.28319) * R(t)]; q(P(i, j / 4), P(i + 1, j / 4), P(i + 1, (j + 1) / 4), P(i, (j + 1) / 4), 0, i, j / 4, (j + 1) / 4); }
+    /* струмінь: 1 — вигнута стрічка хрест-навхрест */ const jet = (x: number, z: number, y: number, dx: number, dz: number, h: number, w: number, s: number) => { const M = 8, P = (t: number) => [x + dx * t, y + h * 4 * t * (1 - t) * (dx || dz ? 1 : 0) + (dx || dz ? 0 : h * t), z + dz * t], l = Math.hypot(dx, dz), px = l ? -dz / l : 1, pz = l ? dx / l : 0; for (let i = 0; i < M; i++) { const a = P(i / M), b = P((i + 1) / M), W = (t: number) => w * (.45 + t * 1.5); for (const [ax, ay, az] of l ? [[px, 0, pz], [0, 1, 0]] : [[1, 0, 0], [0, 0, 1]]) { const o = (p: number[], e: number, t: number) => [p[0] + ax * W(t) * e, p[1] + ay * W(t) * e, p[2] + az * W(t) * e]; q(o(a, -1, i / M), o(a, 1, i / M), o(b, 1, (i + 1) / M), o(b, -1, (i + 1) / M), 1, s, i / M, (i + 1) / M); } } };
+    for (let i = 0; i < 16; i++) { const e = i / 16 * 6.28319; jet(Math.cos(e) * 5.4, Math.sin(e) * 5.4, 2.7, -Math.cos(e) * 3.9, -Math.sin(e) * 3.9, 1.7, .05, i); } for (let i = 0; i < 7; i++) { const e = i * 1.047, r = i ? .7 : 0; jet(Math.cos(e) * r, Math.sin(e) * r, 2.65, 0, 0, i ? 3.1 : 4.6, i ? .1 : .16, i + 20); } for (const [x, z, y] of [[-9.6, 4.6, .9], [-11.4, 1, .65], [-11, -2.6, .45]]) jet(x, z, y, 0, 0, 1.1, .07, x);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 3)); g.computeBoundingSphere(); g.boundingSphere!.radius += 20;
+    this.root = new THREE.Mesh(g, terrain(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uNight: U.uNight }, vertexShader: 'attribute vec3 aT; varying vec3 q; void main(){ q=aT; vec4 w=modelMatrix*vec4(position,1.); w.y+=tH(w.xz); gl_Position=projectionMatrix*viewMatrix*w; }',
+      fragmentShader: 'uniform float uTime,uNight; varying vec3 q; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y); } void main(){ float a; if(q.z<.5){ float s=n(vec2(q.x*9.,q.y*2.6-uTime*2.4)),t=n(vec2(q.x*2.3,q.y*1.2-uTime*1.7)); a=.16+.62*smoothstep(.42,.9,s)*(.5+.7*t)+.35*smoothstep(.86,1.,q.y); a*=1.-.45*smoothstep(.62,.8,t); } else { float u=fract(q.x)*2.-1.; a=smoothstep(1.,.1,abs(u))*(.30+.6*n(vec2(q.x*7.,q.y*9.-uTime*7.)))*(1.-.6*q.y); } vec3 day=vec3(.80,.88,.95),nt=mix(vec3(.30,.62,1.),vec3(.85,.45,1.),.5+.5*sin(uTime*.35)); gl_FragColor=vec4(mix(day,nt*.95+.12,uNight),clamp(a,0.,.85)); }' })));
+    this.root.position.set(FOUNTAIN.x, 0, FOUNTAIN.z); this.root.layers.set(1); this.root.renderOrder = 5;
+  }
+  update(x: number, z: number) { this.root.visible = Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < 170; }
+}

@@ -13,7 +13,7 @@ const px = (x, y) => tile((y / th | 0) * Math.ceil(W / tw) + (x / tw | 0))[(y % 
 const LAT0 = 48.9226, LON0 = 24.7111, ML = 111320, MO = ML * Math.cos(LAT0 * Math.PI / 180), [sx, sy] = T[33550], lon0 = T[33922][3], lat0 = T[33922][4];
 const raw = (x, z) => { const u = (LON0 + x / MO - lon0) / sx - .5, v = (lat0 - (LAT0 - z / ML)) / sy - .5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return (px(i, j) * (1 - f) + px(i + 1, j) * f) * (1 - g) + (px(i, j + 1) * (1 - f) + px(i + 1, j + 1) * f) * g; };
 // --- сітка ---
-const C = 25, X0 = -3250, Z0 = -3250, N = 241, P = 12, M = N + P * 2, at = (a, i, j) => a[Math.max(0, Math.min(M - 1, j)) * M + Math.max(0, Math.min(M - 1, i))];
+const C = 25, X0 = -3250, Z0 = -3250, N = 261, P = 12, M = N + P * 2, at = (a, i, j) => a[Math.max(0, Math.min(M - 1, j)) * M + Math.max(0, Math.min(M - 1, i))];
 let h = new Float32Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) h[j * M + i] = raw(X0 + (i - P) * C, Z0 + (j - P) * C);
 const src = h.slice(), wet = new Uint8Array(M * M); // wet — водне дзеркало, його висоту далі не чіпаємо
 const each = f => { const o = new Float32Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) o[j * M + i] = f(i, j); return o; };

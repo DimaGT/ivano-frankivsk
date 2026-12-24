@@ -6,7 +6,7 @@ import type { CityIndex } from '../map/ChunkManager';
 import type { DriftPhysics } from '../car/DriftPhysics';
 import type { Save } from '../game/Save';
 
-export interface Mark { x: number; z: number; k: 'zone' | 'gift' | 'home' | 'goal' | 'event' | 'duel' | 'cop'; on: boolean; /** медаль заїзду */ m?: number; n?: string }
+export interface Mark { x: number; z: number; k: 'zone' | 'gift' | 'home' | 'goal' | 'event' | 'duel' | 'cop' | 'pal' | 'oops'; on: boolean; /** медаль заїзду */ m?: number; n?: string }
 export const GIFT_PAY = 50, PLACE_PAY = 30;
 
 export class Quests {

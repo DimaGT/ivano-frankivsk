@@ -36,18 +36,27 @@ type V3 = [number, number, number];
 /** натягує поверхню на перерізи; розриви між смугами дають чіткі ребра */
 function loft(sec: V3[][], strips: number[][]) { const out: THREE.BufferGeometry[] = []; for (const S of strips) { const p: number[] = [], id: number[] = [], w = S.length; for (const s of sec) for (const k of S) p.push(...s[k]); for (let i = 0; i < sec.length - 1; i++) for (let k = 0; k < w - 1; k++) { const a = i * w + k; id.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(id); g.computeVertexNormals(); out.push(g); } return mergeGeometries(out)!; }
 
-/** губа: низько по центру, на кутах вища й піднята, далі заходить на бік до колеса */
+/** губа: тонка спідниця сидить упритул по низу бампера, внизу плавно переходить у полицю; на боці сходить нанівець біля колеса.
+ *  Контур знято з самого бампера на висоті .20 м, тому шва чи щілини немає */
+const LIP_ = [[0, 2.1505], [.10, 2.1495], [.20, 2.1425], [.28, 2.1335], [.36, 2.1210], [.42, 2.1065], [.48, 2.0880], [.54, 2.0665], [.60, 2.0410], [.65, 2.0185], [.70, 1.9880], [.74, 1.9530], [.775, 1.9130], [.805, 1.8730], [.830, 1.8330], [.850, 1.7930], [.862, 1.7550]];
 export function lipGeometry() {
-  const half = [[0, 2.142], [.12, 2.139], [.24, 2.128], [.34, 2.112], [.40, 2.098], [.45, 2.084], [.52, 2.06], [.60, 2.028], [.68, 1.988], [.745, 1.945], [.795, 1.895], [.832, 1.838], [.856, 1.785], [.866, 1.735]], path = [...half.slice(1).reverse().map(([x, z]) => [-x, z]), ...half], sec: V3[][] = [];
-  path.forEach(([x, z], i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz), nx = -tz / l, nz = tx / l, X = Math.abs(x), out = ss(.36, .50, X), cor = ss(.66, .80, X), end = ss(1.86, 1.74, z), h = .010 + .046 * out * (1 - .5 * end), e = (.040 + .016 * out + .010 * cor) * (1 - .62 * end), r = .006 + .010 * out + .024 * cor * (1 - .45 * end) - .006 * Math.exp(-(((X - .42) / .035) ** 2)), y = .158, Q = (o: number, yy: number): V3 => [x + nx * o, yy, z + nz * o];
-    sec.push([Q(-.012, y + .014 + h + .010 * out), Q(e * .30, y + .012 + h * .62), Q(e * .72, y + .012 + r * .75), Q(e, y + .012 + r), Q(e + .003, y + .006 + r), Q(e - .004, y + r), Q(-.10, y)]); });
-  return loft(sec, [[0, 1, 2, 3], [3, 4, 5], [5, 6]]);
+  const P = LIP_.map(([x, z]) => [x + side(x) * flare(.20, z), z]), fine: number[][] = []; for (let i = 0; i < P.length - 1; i++) for (const t of [0, .5]) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], c = (k: number) => .5 * (2 * p1[k] + (p2[k] - (i ? p0[k] : k ? p2[k] : -p2[k])) * t + (2 * (i ? p0[k] : k ? p2[k] : -p2[k]) - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - (i ? p0[k] : k ? p2[k] : -p2[k]) - 3 * p2[k] + p3[k]) * t * t * t); fine.push(t ? [c(0), c(1)] : p1); } fine.push(P[P.length - 1]);
+  const path = [...fine.slice(1).reverse().map(([x, z]) => [-x, z]), ...fine], sec: V3[][] = [];
+  path.forEach(([x, z], i) => {
+    const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz), nx = -tz / l, nz = tx / l, X = Math.abs(x), end = ss(1.90, 1.755, z), cor = ss(.55, .80, X), e = (.050 + .008 * cor) * (1 - .80 * end), rise = .010 * cor * (1 - end) + .020 * end, y = .126 + .022 * end, Q = (o: number, yy: number): V3 => [x + nx * o, yy, z + nz * o];
+    sec.push([Q(-.010, .2075), Q(.0035, .2030), Q(.0060, .1960), Q(.0065, y + .034 + rise * .5), Q(.0065 + e * .10, y + .0235 + rise * .7), Q(.0065 + e * .34, y + .0165 + rise * .8), Q(e, y + .0115 + rise), Q(e + .0045, y + .0085 + rise), Q(e + .0040, y + .0040 + rise), Q(e - .003, y + rise * .9), Q(-.11, y + .004)]); });
+  const g = loft(sec, [[0, 1, 2, 3, 4, 5, 6], [6, 7, 8, 9], [9, 10]]); return g;
 }
 /** спойлер на кришці багажника: боки вищі, до центру — сходинка */
 export function spoilerGeometry() {
   const E = [[0, 2.336], [.1, 2.335], [.2, 2.330], [.3, 2.318], [.4, 2.300], [.5, 2.272], [.55, 2.250], [.585, 2.222], [.606, 2.196]], xs = [0, .08, .15, .185, .20, .215, .23, .245, .28, .34, .4, .46, .5, .54, .57, .59, .606], path = [...xs.slice(1).reverse().map(x => -x), ...xs];
   return loft(path.map(x => { const X = Math.abs(x), ze = -lerp(E, X), h = (.021 + .021 * ss(.188, .238, X)) * (1 - ss(.44, .612, X) * .82), d = (z: number) => 1.0355 - .0105 * (X / .6) ** 2 + (z - ze) * .055, w = .085 * (1 - .35 * ss(.5, .606, X)); return [[x, d(ze + w) - .001, ze + w], [x, d(ze + w * .55) + h * .30, ze + w * .55], [x, d(ze) + h * .82, ze + w * .1], [x, d(ze) + h, ze - .012], [x, d(ze) + h - .007, ze - .017], [x, d(ze) - .016, ze - .002]] as V3[]; }), [[0, 1, 2, 3], [3, 4], [4, 5]]);
 }
+
+/** за ніздрями: дві діагональні розпірки від центру вниз у боки, на них червоні накладки; кінці труб темні */
+export function braceGeometry(sleeve: boolean) {
+  const out: THREE.BufferGeometry[] = []; for (const s of [-1, 1]) { const a = new THREE.Vector3(s * .045, .668, 2.022), b = new THREE.Vector3(s * .425, .515, 1.985), d = b.clone().sub(a), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), put = (r: number, t0: number, t1: number) => out.push(new THREE.CylinderGeometry(r, r, L * (t1 - t0), 14, 1).translate(0, L * (t0 + t1) / 2, 0).applyQuaternion(q).translate(a.x, a.y, a.z));
+    if (sleeve) { put(.0165, .20, .80); for (const t of [.20, .80]) put(.0178, t - .008, t + .008); } else put(.0115, -.05, 1.05); } return mergeGeometries(out)!; }
 
 // ---- вихлоп ----
 export const PIPES = [.266, .371, -.266, -.371];
@@ -68,6 +77,16 @@ export function atlas(src: THREE.Texture) {
   badge(g, .9235 * n, .2465 * n, .0655 * n, true);
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.wrapS = src.wrapS; t.wrapT = src.wrapT; t.colorSpace = src.colorSpace; t.anisotropy = 8; return t;
 }
+/** інші літери й цифри номера тими самими штрихами: M x y, L x y, A — дуга за годинниковою, B — проти: cx cy r від до; комірка 100×150 */
+const MORE: Record<string, string> = {
+  D: 'M14 0L44 0A44 44 44 -1.571 0L88 106A44 106 44 0 1.571L14 150|M14 -11L14 161', F: 'M86 0L14 0L14 161|M14 74L74 74', G: 'M88 46L88 38B50 38 38 0 -3.1416L12 112B50 112 38 3.1416 0L88 82L56 82', H: 'M14 -11L14 161|M86 -11L86 161|M14 75L86 75', J: 'M78 -11L78 112A45 112 33 0 3.1416L12 100', K: 'M14 -11L14 161|M88 -9L20 86|M40 60L92 160',
+  M: 'M12 161L12 6L50 96L88 6L88 161', N: 'M12 161L12 6L88 144L88 -11', O: 'M12 75L12 38A50 38 38 3.1416 6.2832L88 112A50 112 38 0 3.1416L12 74', P: 'M14 161L14 0L50 0A50 42 42 -1.571 1.571L14 84', Q: 'M12 75L12 38A50 38 38 3.1416 6.2832L88 112A50 112 38 0 3.1416L12 74|M58 112L94 158', S: 'M87 44L87 37B50 37 37 0 1.571A50 112 38 -1.571 3.1416L12 104', T: 'M4 0L96 0|M50 0L50 161', U: 'M12 -11L12 112B50 112 38 3.1416 0L88 -11', V: 'M8 -11L50 144L92 -11', W: 'M2 -11L26 144L50 34L74 144L98 -11', X: 'M10 -10L90 160|M90 -10L10 160', Y: 'M8 -10L50 82L92 -10|M50 78L50 161', Z: 'M12 0L86 0L15 150L90 150',
+  0: 'M12 75L12 38A50 38 38 3.1416 6.2832L88 112A50 112 38 0 3.1416L12 74', 1: 'M22 34L56 6L56 161', 2: 'M13 46L13 38A50 38 37 3.1416 6.9L17 150L90 150', 3: 'M12 32A48 37 37 3.28 7.854A48 112 38 -1.571 2.95', 4: 'M68 161L68 4L12 108L96 108', 5: 'M84 0L20 0L17 74A46 106 44 -2.25 2.75', 6: 'M12 108L12 38A50 38 38 3.1416 5.95|M12 108A50 108 38 3.1416 9.4248', 7: 'M10 0L86 0L42 161', 8: 'M16 37A50 37 34 3.1416 9.4248|M11 111A50 111 39 3.1416 9.4248', 9: 'M88 42L88 112A50 112 38 0 2.8|M88 42A50 42 38 0 6.2832',
+  Б: 'M84 0L14 0L14 150L50 150B50 110 40 1.571 -1.571L14 70', Г: 'M86 0L14 0L14 161', Ґ: 'M86 -24L86 0L14 0L14 161', Д: 'M24 150L36 0L82 0L82 150|M8 172L8 150L98 150L98 172', Є: 'M88 46L88 38B50 38 38 0 -3.1416L12 112B50 112 38 3.1416 0L88 104|M14 75L64 75', Ж: 'M50 -11L50 161|M4 -9L44 75L2 159|M96 -9L56 75L98 159', З: 'M12 32A48 37 37 3.28 7.854A48 112 38 -1.571 2.95', И: 'M12 -11L12 144L88 6L88 161', Й: 'M12 -4L12 144L88 12L88 161|M30 -22L70 -22', Ї: 'M50 6L50 161|M34 -26L34 -8|M66 -26L66 -8', Л: 'M4 150L22 146L36 0L86 0L86 161', П: 'M14 161L14 0L86 0L86 161', У: 'M10 -10L54 92|M92 -10L36 161', Ф: 'M50 -11L50 161|M12 70A50 70 38 3.1416 9.4248', Ц: 'M14 -11L14 150L96 150L96 172|M80 -11L80 150', Ч: 'M14 -11L14 52B44 52 30 3.1416 1.571L86 82|M86 -11L86 161', Ш: 'M8 -11L8 150L92 150L92 -11|M50 -11L50 150', Щ: 'M6 -11L6 150L98 150L98 172|M46 -11L46 150|M84 -11L84 150', Ь: 'M14 -11L14 150L50 150B50 110 40 1.571 -1.571L14 70', Ю: 'M10 -11L10 161|M10 75L38 75|M37 75L37 30A64 30 27 3.1416 6.2832L91 120A64 120 27 0 3.1416L37 74', Я: 'M86 161L86 0L50 0B50 40 40 -1.571 1.571L86 80|M52 80L14 161', '-': 'M22 78L78 78', '!': 'M50 -11L50 102|M50 136L50 161', '.': 'M50 138L50 161', ' ': '',
+};
+const SAME: Record<string, string> = { А: 'A', В: 'B', С: 'C', Е: 'E', І: 'I', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', Т: 'T', Х: 'X' }, THIN: Record<string, number> = { I: 34, Ї: 60, 1: 74, ' ': 40, '!': 34, '.': 34 };
+/** лише знаки, які вміє номер: великі літери, цифри, дефіс; не більше восьми */
+export const plateText = (t: string) => [...t.toUpperCase()].map(c => SAME[c] || c).filter(c => /[ABCEILR]/.test(c) || c in MORE).join('').replace(/\s+/g, ' ').trimStart().slice(0, 8);
 /** номер як на фото: золотий тризуб на синьому, регіон 09, чорна рамка з написом */
 export function plateTexture(text: string, region = '09', frame = '$ TUDA SUDA MILLIONER $') {
   const c = document.createElement('canvas'); c.width = 1040; c.height = 268; const g = c.getContext('2d')!;
@@ -79,8 +98,8 @@ export function plateTexture(text: string, region = '09', frame = '$ TUDA SUDA M
     A: [['m', 8, 150, 'l', 50, 0, 'l', 92, 150], ['m', 24, 102, 'l', 76, 102]], B: [['m', 14, 0, 'l', 52, 0, 'a', 52, 36, 36, -1.571, 1.571, 'l', 14, 72], ['m', 52, 72, 'a', 52, 111, 39, -1.571, 1.571, 'l', 14, 150], ['m', 14, -11, 'l', 14, 161]], C: [['m', 88, 46, 'l', 88, 38, 'a', 50, 38, 38, 0, -3.1416, 'l', 12, 112, 'a', 50, 112, 38, 3.1416, 0, 'l', 88, 104]],
     E: [['m', 86, 0, 'l', 14, 0, 'l', 14, 150, 'l', 86, 150], ['m', 14, 74, 'l', 76, 74]], I: [['m', 50, -11, 'l', 50, 161]], L: [['m', 14, -11, 'l', 14, 150, 'l', 86, 150]], R: [['m', 14, 161, 'l', 14, 0, 'l', 50, 0, 'a', 50, 40, 40, -1.571, 1.571, 'l', 14, 80], ['m', 50, 80, 'l', 88, 161]],
   };
-  const gap = 24, len = [...text].reduce((s, ch) => s + (ch === 'I' ? 34 : 100) + gap, -gap), s = Math.min(.98, 800 / len); let x = 136 + (872 - len * s) / 2; const y0 = 117 - 75 * s; g.strokeStyle = '#141518'; g.lineWidth = 24; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.miterLimit = 3;
-  for (const ch of text) { const w = ch === 'I' ? 34 : 100, dx = ch === 'I' ? -33 : 0; for (const st of G[ch] || []) { g.save(); g.translate(x + dx * s, y0); g.scale(s, s); g.beginPath(); for (let i = 0; i < st.length;) { const o = st[i]; if (o === 'a') { const [a, b, r, p, q] = st.slice(i + 1, i + 6) as number[]; g.arc(a, b, r, p, q, ch === 'C'); i += 6; } else { (o === 'm' ? g.moveTo : g.lineTo).call(g, st[i + 1] as number, st[i + 2] as number); i += 3; } } g.restore(); g.stroke(); } x += (w + gap) * s; }
+  for (const ch of text) if (!G[ch] && MORE[ch]) G[ch] = MORE[ch].split('|').map(p => (p.match(/[MLAB]|-?[\d.]+/g) || []).map(v => /[MLAB]/.test(v) ? v.toLowerCase() : +v)); const gap = 24, len = [...text].reduce((s, ch) => s + (THIN[ch] || 100) + gap, -gap), s = Math.min(.98, 800 / len); let x = 136 + (872 - len * s) / 2; const y0 = 117 - 75 * s; g.strokeStyle = '#141518'; g.lineWidth = 24; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.miterLimit = 3;
+  for (const ch of text) { const w = THIN[ch] || 100, dx = THIN[ch] ? (w - 100) / 2 : 0; for (const st of G[ch] || []) { g.save(); g.translate(x + dx * s, y0); g.scale(s, s); g.beginPath(); for (let i = 0; i < st.length;) { const o = st[i]; if (o === 'a' || o === 'b') { const [a, b, r, p, q] = st.slice(i + 1, i + 6) as number[]; g.arc(a, b, r, p, q, ch === 'C' || o === 'b'); i += 6; } else { (o === 'm' ? g.moveTo : g.lineTo).call(g, st[i + 1] as number, st[i + 2] as number); i += 3; } } g.restore(); g.stroke(); } x += (w + gap) * s; }
   g.fillStyle = '#e6e8ea'; g.font = '900 40px Arial, Helvetica, sans-serif'; g.fillText(frame, 520, 240, 760);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
 }
@@ -89,13 +108,13 @@ export function plateTexture(text: string, region = '09', frame = '$ TUDA SUDA M
 /** чорні глянцеві «ікла» й «повіки» повітрозабірників спереду, вертикальні вставки ззаду */
 export const FANGS = /* glsl */`
 float fangs(vec3 p){ float x=abs(p.x), y=p.y, e=.0016;
-  float top=y<.0?0.:mix(mix(.330,.391,smoothstep(.34,.50,x)),.437,clamp((x-.50)/.20,0.,1.))-9.*max(x-.695,0.)*max(x-.695,0.), inn=mix(.462,.385,clamp((y-.24)/.09,0.,1.)), out_=.733+.067*pow(clamp((.437-y)/.21,0.,1.),1.35);
+  float top=y<.0?0.:mix(mix(.330,.391,smoothstep(.34,.50,x)),.437,clamp((x-.50)/.20,0.,1.))-9.*max(x-.695,0.)*max(x-.695,0.), inn=mix(.462,.385,clamp((y-.24)/.09,0.,1.)), out_=.7852-.021*pow(clamp((y-.23)/.17,0.,1.4),1.8); /* зовнішнє ребро знято з моделі бампера */
   float f=step(1.6,p.z)*smoothstep(-e,e,top-y)*smoothstep(-e,e,x-inn)*smoothstep(-e,e,out_-x);
   float b=step(p.z,-1.95)*smoothstep(-e,e,.508-y)*smoothstep(-e,e,y-.30)*smoothstep(-e,e,x-(.692+.024*clamp((y-.32)/.19,0.,1.)))*smoothstep(-e,e,.750-.026*clamp((y-.30)/.21,0.,1.)-x);
   return max(f,b); }
 float cut(vec2 p,vec2 a,vec2 b,float w){ vec2 d=b-a; float l=length(d),t=dot(p-a,d)/(l*l); float s=(p.x-a.x)*d.y/l-(p.y-a.y)*d.x/l; s+=.012*sin(clamp(t,0.,1.)*3.14)+.0012*sin(t*37.); float k=w*pow(max(1.-t,0.),.75)*smoothstep(-.03,.06,t)*(1.+.25*sin(t*23.+a.x*90.)); return smoothstep(.0009,-.0009,abs(s)-k)*step(0.,t)*step(t,1.); }
-/** наліпка-подряпина під правою фарою */
-float claws(vec3 p){ if(p.x>-.70||p.z<1.45||p.y<.42||p.y>.70) return 0.; vec2 q=vec2(-p.x*.5-p.z*.87,p.y); return max(max(cut(q,vec2(-1.232,.590),vec2(-1.090,.452),.0085),cut(q,vec2(-1.186,.612),vec2(-1.100,.515),.0088)),max(cut(q,vec2(-1.156,.640),vec2(-1.055,.492),.0125),cut(q,vec2(-1.118,.668),vec2(-1.018,.522),.0115))); }
+/** наліпка під правою фарою: три подряпини */
+float claws(vec3 p){ if(p.x>-.70||p.z<1.45||p.y<.42||p.y>.70) return 0.; vec2 q=vec2(-p.x*.5-p.z*.87,p.y); return max(max(cut(q,vec2(-1.226,.592),vec2(-1.092,.462),.0098),cut(q,vec2(-1.178,.624),vec2(-1.052,.480),.0128)),cut(q,vec2(-1.124,.662),vec2(-1.022,.522),.0112)); }
 `;
 /** дах: скляний люк у колір кузова з темним швом; дзеркала: корпуси з карбону (саржеве плетіння) */
 export const ROOF = /* glsl */`
@@ -104,7 +123,7 @@ float mirrors(vec3 p){ return smoothstep(.835,.845,abs(p.x))*step(.895,p.y)*step
 vec3 weave(vec3 p,float f){ vec2 q=vec2(abs(p.x)+p.z*.45,p.y*1.25+p.z*.35)*120.; vec2 c=floor(q); float w=step(2.,mod(c.x+c.y,4.)); vec2 e=abs(fract(q)-.5); float t=mix(e.x,e.y,w); vec3 a=mix(vec3(.010,.0105,.012),vec3(.050,.052,.057),w)*(1.15-1.1*t); return mix(a,vec3(.024,.025,.028),clamp(f*120.*1.2-.35,0.,1.)); }
 `;
 /** фара: чорна всередині, без світлої «бровки»; світяться лише кільця */
-export const LEMON = 'vec3(1.,.86,.0)';
+export const LEMON3: [number, number, number] = [1, .86, 0];
 export const LAMP = /* glsl */`
 float lampZone(vec3 p){ return step(1.6,p.z)*smoothstep(.405,.415,abs(p.x))*step(.53,p.y)*step(p.y,.79); }
 `;

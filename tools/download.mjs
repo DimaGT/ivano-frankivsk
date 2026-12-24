@@ -1,7 +1,7 @@
 // Завантажує вихідні дані OSM Івано-Франківська у data/: raw.json (карта), poi_all.json (заклади й об'єкти), geo_extra.json (паркани, парковки, ЛЕП, колії).
 // Без аргументів — усе; або: node tools/download.mjs raw poi geo
 import fs from 'node:fs';
-const raw = fs.readFileSync(new URL('./q.overpassql', import.meta.url), 'utf8'), bb = '48.899,24.675,48.949,24.746', geoBox = /\[bbox:([^\]]+)\]/.exec(raw)?.[1] || /\((\d+\.\d+,\d+\.\d+,\d+\.\d+,\d+\.\d+)\)/.exec(raw)?.[1] || bb;
+const raw = fs.readFileSync(new URL('./q.overpassql', import.meta.url), 'utf8'), bb = '48.898,24.675,48.949,24.7535', geoBox = /\[bbox:([^\]]+)\]/.exec(raw)?.[1] || /\((\d+\.\d+,\d+\.\d+,\d+\.\d+,\d+\.\d+)\)/.exec(raw)?.[1] || bb;
 const SETS = {
   raw: ['raw.json', 1e6, raw],
   poi: ['poi_all.json', 3e5, `[out:json][timeout:90];(nwr["shop"](${bb});nwr["amenity"](${bb});nwr["tourism"](${bb});nwr["historic"](${bb});nwr["office"]["name"](${bb});nwr["craft"]["name"](${bb});nwr["healthcare"](${bb});nwr["leisure"]["name"](${bb});nwr["highway"="bus_stop"](${bb});nwr["advertising"](${bb});nwr["man_made"](${bb});nwr["barrier"~"wall|city_wall|fence"](${bb});nwr["power"="tower"](${bb}););out tags center qt;`],

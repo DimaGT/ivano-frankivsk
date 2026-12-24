@@ -9,7 +9,10 @@ import type { Meet } from './Meet';
 import { CALM, Driver } from './Driver';
 import { pathAt, project, wrap, type Path } from './Nav';
 import { Train } from './Train';
+import type { Jobs } from './Jobs';
+import { baba } from './work';
 import { Stuff, strip, stuffMat, thing } from './stuff';
+import { COAT_N, Kitty, type Pose } from './cat';
 import { spruceGeometry, spruceMaterial } from '../map/spruce';
 import { prefs } from './Save';
 import { U } from '../scene/shared';
@@ -24,11 +27,11 @@ const pick = <T>(l: T[]) => l[Math.random() * l.length | 0], RAT: [number, numbe
 export class Events {
   cur: Ev | null = null; private wait = 75; private past: string[] = []; private mark: Mark = { x: 0, z: 0, k: 'event', on: false }; private mine = false; private t = 0; private d0 = 0; private near = false; root = new THREE.Group(); all: Ev[]; private f = 0; /** скільки подій побачено */ seen = 0;
   constructor(public game: Game, public people: People, public spray: Spray, public meet: Meet, public train: Train | null, public few: () => boolean) {
-    game.d.scene.add(this.root); game.marks.push(this.mark); this.all = [stuckCar(this), wedding(this), iceStreet(this), plough(this), trees(this), gathering(this), carol(this), cat(this), blackout(this), ...(train ? [lostTrain(this, train)] : [])];
+    game.d.scene.add(this.root); game.marks.push(this.mark); this.all = [stuckCar(this), wedding(this), iceStreet(this), plough(this), trees(this), gathering(this), carol(this), cat(this), blackout(this), granny(this), ...(train ? [lostTrain(this, train)] : [])];
     game.mods.push({ step: dt => this.step(dt), render: dt => { this.cur?.render?.(dt); train?.render(game.d.follow.cam.position); }, reset: () => { if (this.cur && !this.moving) this.stop(); }, key: c => { if (c !== 'Horn') return false; this.honk(); return true; } });
   }
-  private moving = false;
-  honk() { this.game.d.audio.horn(2, false); this.cur?.honk?.(); this.onHonk.forEach(f => f()); } onHonk: (() => void)[] = [];
+  /** робота й завдання: подія може стати поїздкою */ jobs: Jobs | null = null; private moving = false;
+  honk() { const k = +this.game.garage.fit('horn'); if (k && this.game.d.audio.rail) this.game.d.audio.rail.signal(k); else this.game.d.audio.horn(2, false); this.cur?.honk?.(); this.onHonk.forEach(f => f()); } onHonk: (() => void)[] = [];
   say(w: string, t: string, s = 5) { this.game.ui.speak(w, t, s); }
   pay(v: number, t: string) { this.game.save.pay(v); this.game.d.hud.toast(`${t} +${v} ₴`, 'rec'); this.game.d.audio.chime(6); }
   tip(t: string, f?: () => void) { this.game.tip('ev', t, f); }
@@ -83,18 +86,18 @@ function stuckCar(E: Events): Ev {
 
 /** Весільний кортеж: провести до Ратуші, пустивши гарний дим */
 function wedding(E: Events): Ev {
-  let A: Actor[] = [], L: Path | null = null, D: Driver | null = null, tr: number[] = [], len = 0, joined = false, smoke = 0, honk = 0, far = 0, end = 0, deco: THREE.InstancedMesh | null = null; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), O = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
-  const lay = () => { for (let i = 1; i < A.length; i++) { const s = len - i * 7.6, n = tr.length / 4 - 1; let k = n; while (k > 0 && tr[k * 4 + 3] > s) k--; const j = Math.min(n, k + 1), u = Math.max(0, Math.min(1, (s - tr[k * 4 + 3]) / (tr[j * 4 + 3] - tr[k * 4 + 3] || 1))), a = A[i], x = tr[k * 4] + (tr[j * 4] - tr[k * 4]) * u, z = tr[k * 4 + 1] + (tr[j * 4 + 1] - tr[k * 4 + 1]) * u; a.x = x; a.z = z; a.h = tr[k * 4 + 2] + wrap(tr[j * 4 + 2] - tr[k * 4 + 2]) * u; const v = D ? D.v : 0; a.vx = Math.sin(a.h) * v; a.vz = Math.cos(a.h) * v; a.brake = A[0].brake; a.y = E.game.d.city.deck(x, z)?.y || 0; } };
+  let A: Actor[] = [], L: Path | null = null, D: Driver | null = null, tr: number[] = [], len = 0, joined = false, smoke = 0, honk = 0, far = 0, end = 0, /** скільки перша машина проїхала від останньої точки сліду: без цього задні стрибали б від точки до точки */ tail = 0, deco: THREE.InstancedMesh | null = null; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), O = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+  const lay = () => { for (let i = 1; i < A.length; i++) { const s = len + tail - i * 7.6, n = tr.length / 4 - 1; let k = n; while (k > 0 && tr[k * 4 + 3] > s) k--; const j = Math.min(n, k + 1), u = Math.max(0, Math.min(1, (s - tr[k * 4 + 3]) / (tr[j * 4 + 3] - tr[k * 4 + 3] || 1))), a = A[i], x = tr[k * 4] + (tr[j * 4] - tr[k * 4]) * u, z = tr[k * 4 + 1] + (tr[j * 4 + 1] - tr[k * 4 + 1]) * u; a.x = x; a.z = z; a.h = tr[k * 4 + 2] + wrap(tr[j * 4 + 2] - tr[k * 4 + 2]) * u; const v = D ? D.v : 0; a.vx = Math.sin(a.h) * v; a.vz = Math.cos(a.h) * v; a.brake = A[0].brake; a.y = E.game.d.city.deck(x, z)?.y || 0; } };
   return {
     id: 'vesillia', n: 'Весільний кортеж', life: 200, ok: () => { const p = E.game.d.car.phys, d = Math.hypot(p.x - RAT[0], p.z - RAT[1]); return d > 420 && d < 1500; },
     start() {
       const g = E.game, q = E.spot(120, 300, 3, q => { const w = g.nav!.route(q.x, q.z, ...RAT); if (!w || w.len < 380 || w.len > 1700) return false; L = w; return true; }); if (!q || !L) return null; const p0 = pathAt(L, 34), h = p0[2]; tr = []; len = 0; for (let s = 0; s <= 34; s += 1) { const c = pathAt(L, s), o = 1.5; const x = c[0] - Math.cos(c[2]) * o, z = c[1] + Math.sin(c[2]) * o; if (tr.length) len += Math.hypot(x - tr[tr.length - 4], z - tr[tr.length - 3]); tr.push(x, z, c[2], len); }
-      A = (['sedan', 'suv', 'sedan', 'hatch', 'sport'] as Kind[]).slice(0, E.few() ? 3 : 5).map((t, i) => g.fleet.add(t, [0xf4f2ee, 0x1a1c22, 0xd8dade, 0x7a1f2c, 0x22304a][i], p0[0], p0[1], h, { solid: 2, turn: 2 })); A[0].x = tr[tr.length - 4]; A[0].z = tr[tr.length - 3]; D = E.driver(A[0], 9.2); D.path = L; D.s = 34; joined = false; smoke = honk = far = end = 0; lay(); A.forEach(a => g.fleet.put(a, a.x, a.z, a.h));
+      A = (['sedan', 'suv', 'sedan', 'hatch', 'sport'] as Kind[]).slice(0, E.few() ? 3 : 5).map((t, i) => g.fleet.add(t, [0xf4f2ee, 0x1a1c22, 0xd8dade, 0x7a1f2c, 0x22304a][i], p0[0], p0[1], h, { solid: 2, turn: 2 })); A[0].x = tr[tr.length - 4]; A[0].z = tr[tr.length - 3]; D = E.driver(A[0], 9.2); D.path = L; D.s = 34; joined = false; smoke = honk = far = end = tail = 0; lay(); A.forEach(a => g.fleet.put(a, a.x, a.z, a.h));
       const s = new Stuff(); for (const e of [-1, 1]) s.box(.09, .02, 1.75, e * .3, .97, 1.35, 0xf2a8c0, 0, e * -.38); s.ball(.2, 0, 1.0, 2.05, 0xf6d7e2, 0, 1.2, .8, .6); for (const [x, y, z, c] of [[-.24, 1.72, -.2, 0xf2a8c0], [.22, 1.78, -.1, 0xffffff], [0, 1.9, -.3, 0xe8607f], [.1, 1.66, -.5, 0xf6d7e2]]) s.ball(.17, x, y, z, c, 0, 1, 1.15, 1); deco = new THREE.InstancedMesh(s.done(), stuffMat(), 5); deco.frustumCulled = false; deco.layers.set(1); deco.count = A.length; E.root.add(deco); return [A[0].x, A[0].z];
     },
     step(dt, d) {
       const g = E.game, p = g.d.car.phys; if (!D || !A.length) return true; const n = Math.min(...A.map(a => Math.hypot(a.x - p.x, a.z - p.z))); E.move([A[0].x, A[0].z]); if (!joined) { if (n < 30) { joined = true; E.take(true); E.say('Староста', 'До Ратуші! І диму, диму для молодят!', 6); g.d.audio.horn(8, false); } D.step(dt, 0); return; }
-      if (end) { end += dt; D.step(dt, 0); return end > 9; } D.step(dt, n > 60 ? 4 : 99); const T = tr.length, a = A[0], q = Math.hypot(a.x - tr[T - 4], a.z - tr[T - 3]); if (q > .8) { len += q; tr.push(a.x, a.z, a.h, len); if (tr.length > 1600) tr.splice(0, 400); } lay(); if ((honk -= dt) < 0) { honk = 2.5 + Math.random() * 4; g.d.audio.horn(Math.max(6, n), false); } if (p.drifting && p.speed > 4 && n < 32) smoke += dt; far = n > 85 ? far + dt : 0; if (far > 9) { E.say('Староста', 'Гості десь загубились. Ну нічого, більше голубців лишиться.', 5); return true; }
+      if (end) { end += dt; D.step(dt, 0); return end > 9; } D.step(dt, n > 60 ? 4 : 99); const T = tr.length, a = A[0], q = Math.hypot(a.x - tr[T - 4], a.z - tr[T - 3]); if (q > .8) { len += q; tail = 0; tr.push(a.x, a.z, a.h, len); if (tr.length > 1600) tr.splice(0, 400); } else tail = q; lay(); if ((honk -= dt) < 0) { honk = 2.5 + Math.random() * 4; g.d.audio.horn(Math.max(6, n), false); } if (p.drifting && p.speed > 4 && n < 32) smoke += dt; far = n > 85 ? far + dt : 0; if (far > 9) { E.say('Староста', 'Гості десь загубились. Ну нічого, більше голубців лишиться.', 5); return true; }
       E.tip(`Дим для молодят: ${Math.min(12, smoke).toFixed(0)} із 12 с`); if (D.left < 9) { end = .01; E.tip(''); const k = Math.min(12, smoke); E.pay(90 + Math.round(k) * 15, k > 9 ? 'Дим був на все місто' : 'Кортеж доїхав'); E.say('Наречена', k > 9 ? 'Оце дим! Мамо, ти бачила?!' : k > 2 ? 'Дякуємо, що провели!' : 'Рівненько доїхали. Навіть трохи шкода.', 6); for (let i = 0; i < 4; i++) setTimeout(() => g.d.audio.horn(10, false), i * 420); }
     },
     render() { if (!deco) return; const al = E.game.fleet.al; A.forEach((a, i) => { M.compose(O.set(a.px + (a.x - a.px) * al, a.y + .02, a.pz + (a.z - a.pz) * al), Q.setFromAxisAngle(Y, a.ph + wrap(a.h - a.ph) * al), ONE); deco!.setMatrixAt(i, M); }); deco.instanceMatrix.needsUpdate = true; },
@@ -175,20 +178,19 @@ function carol(E: Events): Ev {
 
 /** Кіт на дорозі: сидить і нікуди не йде. Хто посигналить, той негідник */
 function cat(E: Events): Ev {
-  let m: THREE.Mesh | null = null, q: Place = { x: 0, z: 0, h: 0, w: 7 }, st = 0, t = 0, min = 99, fx = 0, fz = 0, wait = 0, km = 0, rude = false;
-  const geo = () => { const c = pick([0xd8832e, 0x55565c, 0x2a2624, 0xe8e2d6]), s = new Stuff(); s.ball(.15, 0, .17, -.03, c, 0, 1, 1.15, 1.15).ball(.105, 0, .28, .1, c, 0, 1, 1.25, .9).ball(.09, 0, .44, .15, c, 0, 1.08, .95, 1).cone(.036, .08, -.05, .5, .15, c, 0, 4, 0, .16).cone(.036, .08, .05, .5, .15, c, 0, 4, 0, -.16).ball(.014, -.034, .455, .236, 0xd8f060, 7, 1, 1, 1, 5).ball(.014, .034, .455, .236, 0xd8f060, 7, 1, 1, 1, 5).ball(.05, 0, .41, .21, 0xf4efe6, 0, 1, .7, .6); for (const e of [-.06, .06]) s.cyl(.028, .2, e, 0, .16, c, 0, 6); for (let i = 0; i < 6; i++) s.ball(.038 - i * .003, .1 + Math.sin(i * .5) * .1, .045, -.17 + i * .055, c, 0, 1, 1, 1, 6); return s; };
+  let m: Kitty | null = null, q: Place = { x: 0, z: 0, h: 0, w: 7 }, st = 0, t = 0, min = 99, fx = 0, fz = 0, wait = 0, km = 0, rude = false, turn = false;
   return {
     id: 'kit', n: 'Кіт на дорозі',
-    start() { const r = E.spot(110, 330, 3); if (!r) return null; q = r; m = thing(geo()); m.scale.setScalar(1.35); m.position.set(q.x, .03, q.z); m.rotation.y = Math.random() * 6; E.root.add(m); st = t = wait = km = 0; min = 99; rude = false; return [q.x, q.z]; },
+    start() { const r = E.spot(110, 330, 3); if (!r) return null; q = r; m = new Kitty(Math.floor(Math.random() * COAT_N)); m.scale.setScalar(1.3); m.position.set(q.x, .03, q.z); m.rotation.y = Math.random() * 6; E.root.add(m); st = t = wait = km = 0; min = 99; rude = false; return [q.x, q.z]; },
     honk() { if (st || !m || Math.hypot(m.position.x - E.game.d.car.phys.x, m.position.z - E.game.d.car.phys.z) > 45 || rude) return; rude = true; t = 0; E.game.d.hud.toast('Кіт запам’ятав. Ти негідник', 'bad'); E.say('Кіт', 'Мяв. (Осудливо.)', 4); },
     step(dt, d) {
       if (!m) return true; const g = E.game, p = g.d.car.phys, V = p.speed, dx = m.position.x - p.x, dz = m.position.z - p.z; t += dt;
-      if (st === 0) { /* сидить і дивиться */ const a = rude ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz); m.rotation.y += wrap(a - m.rotation.y) * Math.min(1, dt * 2.5); min = Math.min(min, d); if (d < 40 && !rude) E.tip(d < 9 && V < 1 ? 'Кіт думає…' : 'Кіт. Об’їдь, він нікуди не піде'); const al = (dx * p.vx + dz * p.vz) / (V || 1), la = Math.abs(dx * p.vz - dz * p.vx) / (V || 1); if (V > 2 && al > 0 && al < V * .55 + 2.6 && la < 1.45 || d < 1.9) { st = 1; t = 0; const s = dx * Math.cos(p.heading) - dz * Math.sin(p.heading) >= 0 ? 1 : -1; fx = Math.cos(p.heading) * s; fz = -Math.sin(p.heading) * s; g.d.hud.toast('Кіт обурений', 'bad'); E.tip(''); return; }
-        wait = d < 6.5 && V < .7 && !rude ? wait + dt : 0; if (wait > 3) { st = 2; t = 0; km = 0; m.removeFromParent(); m.position.set(.18, .93, 1.42); m.rotation.y = Math.PI; g.d.car.group.add(m); E.take(true); E.say('Кіт', 'Мур. (Капот теплий. Їдь ніжно.)', 5); return; } if (min < 16 && d > 24) { if (!rude) { E.pay(50, 'Кіт оцінив'); } return true; } return; }
-      if (st === 1) { m.position.x += fx * dt * 7; m.position.z += fz * dt * 7; m.rotation.y = Math.atan2(fx, fz); m.position.y = .03 + Math.abs(Math.sin(t * 16)) * .12; return t > .8; }
-      km += V * dt; E.tip(`Кіт на капоті: ${Math.round(km)} м. Не швидше 50 і не боком`); if (V > 13.9 || p.drifting && V > 5 || p.impact > 1.2 || km > 300) { const v = Math.min(200, 60 + Math.round(km / 2 / 10) * 10); E.pay(v, km > 300 ? 'Кіт приїхав, куди хотів' : `Кіт проїхав ${Math.round(km)} м`); E.say('Кіт', km > 300 ? 'Мур-мур. (Тут і вийду.)' : 'Мяв! (Пішки безпечніше.)', 4); return true; }
+      if (st === 0) { /* сидить і дивиться */ const a = rude ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz); m.live(dt, a); if (Math.abs(wrap(a - m.rotation.y)) > .9 || turn) { turn = Math.abs(wrap(a - m.rotation.y)) > .15; m.rotation.y += wrap(a - m.rotation.y) * Math.min(1, dt * 2.2); } min = Math.min(min, d); if (d < 40 && !rude) E.tip(d < 9 && V < 1 ? 'Кіт думає…' : 'Кіт. Об’їдь, він нікуди не піде'); const al = (dx * p.vx + dz * p.vz) / (V || 1), la = Math.abs(dx * p.vz - dz * p.vx) / (V || 1); if (V > 2 && al > 0 && al < V * .55 + 2.6 && la < 1.45 || d < 1.9) { st = 1; t = 0; const s = dx * Math.cos(p.heading) - dz * Math.sin(p.heading) >= 0 ? 1 : -1; fx = Math.cos(p.heading) * s; fz = -Math.sin(p.heading) * s; g.d.hud.toast('Кіт обурений', 'bad'); E.tip(''); return; }
+        wait = d < 6.5 && V < .7 && !rude ? wait + dt : 0; if (wait > 3) { st = 2; t = 0; km = 0; m.removeFromParent(); m.position.set(.18, .93, 1.42); m.rotation.y = Math.PI; m.pose('loaf'); g.d.car.group.add(m); E.take(true); E.say('Кіт', 'Мур. (Капот теплий. Їдь ніжно.)', 5); return; } if (min < 16 && d > 24) { if (!rude) { E.pay(50, 'Кіт оцінив'); } return true; } return; }
+      if (st === 1) { m.position.x += fx * dt * 7; m.position.z += fz * dt * 7; m.rotation.y = Math.atan2(fx, fz); m.pose('run' + (Math.floor(t * 14) % 4) as Pose); m.live(dt, null); m.position.y = .03 + Math.abs(Math.sin(t * 11)) * .05; return t > .8; }
+      m.live(dt, Math.PI, .6); km += V * dt; E.tip(`Кіт на капоті: ${Math.round(km)} м. Не швидше 50 і не боком`); if (V > 13.9 || p.drifting && V > 5 || p.impact > 1.2 || km > 300) { const v = Math.min(200, 60 + Math.round(km / 2 / 10) * 10); E.pay(v, km > 300 ? 'Кіт приїхав, куди хотів' : `Кіт проїхав ${Math.round(km)} м`); E.say('Кіт', km > 300 ? 'Мур-мур. (Тут і вийду.)' : 'Мяв! (Пішки безпечніше.)', 4); return true; }
     },
-    stop() { if (m) { m.removeFromParent(); m.geometry.dispose(); m = null; } },
+    stop() { if (m) { m.removeFromParent(); m = null; } },
   };
 }
 
@@ -196,7 +198,7 @@ function cat(E: Events): Ev {
 function blackout(E: Events): Ev {
   let m: THREE.Mesh | null = null, h: Own | null = null, q: Place = { x: 0, z: 0, h: 0, w: 7 }, st = 0, t = 0, c: { x: number; z: number; r: number; l?: [number, number, number, number] } | null = null; const R = 270;
   return {
-    id: 'svitlo', n: 'Затемнення', life: 200, ok: () => E.night,
+    id: 'svitlo', n: 'Затемнення', life: 200, ok: () => E.night && U.uPO.value.w === 0,
     start() { const r = E.spot(150, 340, 3, q => E.free(q.x - Math.cos(q.h) * (q.w / 2 + 1.5), q.z + Math.sin(q.h) * (q.w / 2 + 1.5), 1.2)); if (!r) return null; q = r; const x = q.x - Math.cos(q.h) * (q.w / 2 + 1.5), z = q.z + Math.sin(q.h) * (q.w / 2 + 1.5), s = new Stuff(); s.box(1.1, .75, 1.8, 0, .38, 0, 0xc23a28).box(1.14, .1, 1.84, 0, 1.13, 0, 0xe6edf7).box(.5, .34, .04, 0, .62, .92, 0x1c1e22).ball(.05, .3, .92, .94, 0xff3020, 3).ball(.05, -.3, .92, .94, 0x40ff70, 7).cyl(.05, .5, .38, 1.13, -.6, 0x33363c).box(.07, .07, .9, 0, .4, 1.3, 0x2a2c30); for (const e of [-.62, .62]) s.wheel(.3, .16, e, -.2); m = thing(s); m.position.set(x, .02, z); m.rotation.y = q.h + Math.PI / 2; E.root.add(m); h = E.person(x + Math.sin(q.h) * 1.7, z + Math.cos(q.h) * 1.7, q.h - Math.PI / 2, 0x4a5a30, .5); c = { x, z, r: 1.1, l: [7, .5, .16, .1] }; E.game.d.city.extraCircles.push(c); st = t = 0; E.game.d.city.dark(q.x, q.z, R, 1); E.say('Сусід', 'О. Вимкнули. Саме чайник поставив…', 5); return [q.x, q.z]; },
     step(dt, d) {
       const g = E.game, p = g.d.car.phys, C = g.d.city; t += dt; if (st === 0) { if (d < 45) E.tip('Генератор: зупинись поруч'); if (d < 11 && p.speed < 2.5) { st = 1; t = 0; E.tip(''); E.say('Сусід', 'Тримай шнур! Є контакт!', 4); g.d.audio.click(1.4); } if (d > 520) return true; return; }
@@ -218,5 +220,16 @@ function lostTrain(E: Events, T: Train): Ev {
       if (L < 42) { E.pay(200, 'Паровозик удома'); E.say('Машиніст', 'Дякую! Діти вже плакали. І квитки теж.', 5); return true; }
     },
     stop() { if (Math.hypot(T.x - H[0], T.z - H[1]) > 3) T.park(); },
+  };
+}
+
+/** Бабуся Марія голосує: зупинився поруч — далі це вже поїздка з кошиком яєць */
+function granny(E: Events): Ev {
+  let m: Own | null = null, q: Place = { x: 0, z: 0, h: 0, w: 0 }, still = 0, near = false; const at = (): [number, number] => { const o = q.w / 2 + 1.4; return [q.x - Math.cos(q.h) * o, q.z + Math.sin(q.h) * o]; };
+  return {
+    id: 'baba', n: 'Бабуся голосує', ok: () => !!E.jobs && !E.jobs.on,
+    start() { const r = E.spot(120, 360, 3, s => E.free(s.x - Math.cos(s.h) * (s.w / 2 + 1.4), s.z + Math.sin(s.h) * (s.w / 2 + 1.4), .7)); if (!r) return null; q = r; still = 0; near = false; const [x, z] = at(); m = E.person(x, z, q.h + Math.PI / 2, 0x5c2b45, 1); return [x, z]; },
+    step(dt, D) { const p = E.game.d.car.phys; if (!m) return true; if (D < 30 && !near) { near = true; E.say('Бабуся Марія', 'Дитино! Дитино, пригальмуй! Мені тут недалечко.', 4); } if (near) E.tip(D < 9 ? '' : 'Зупинись біля бабусі'); still = D < 8 && p.speed < 1 ? still + dt : 0; if (still > .6) { const J = E.jobs!, [x, z] = at(), s = baba(J, [x, z]), who = m; if (!s) return true; m = null; E.stop(); J.folk.set('baba', who); J.begin(s, 'Підвези бабусю'); return true; } return near && D > 120; },
+    stop() { E.drop([m]); m = null; },
   };
 }

@@ -1,4 +1,6 @@
 // Рамка, підписи й марка на знімку чи кліпі. Одна функція для екрана й для готового файлу, тож кадр виходить таким, як видно.
+import { drawLogo, logo } from '../ui/brand';
+logo('ember'); logo('ink'); /* щоб були готові до першого кадру */
 export interface Over { card: boolean; street: string; sign: boolean; /** підпис заїзду на кліпі */ note?: string }
 const SERIF = 'Georgia,"Times New Roman",serif', SANS = '"Avenir Next","Segoe UI",Roboto,sans-serif';
 /** Ратуша однією лінією: для марки */
@@ -13,10 +15,10 @@ export function frame(g: CanvasRenderingContext2D, W: number, H: number, o: Over
     const cx = x - 22 * S, cy = y + 62 * S, d = new Date(); g.strokeStyle = g.fillStyle = 'rgba(30,34,48,.62)'; g.lineWidth = 2.6 * S; g.beginPath(); g.arc(cx, cy, 47 * S, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, 33 * S, 0, 7); g.stroke(); g.textAlign = 'center'; g.font = `700 ${15 * S}px ${SANS}`; g.fillText(`${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`, cx, cy + 1 * S); g.fillText(String(d.getFullYear()), cx, cy + 17 * S); for (let i = 0; i < 4; i++) { g.beginPath(); for (let k = 0; k <= 20; k++) g.lineTo(cx + 50 * S + k * 5.4 * S, cy - 24 * S + i * 16 * S + Math.sin(k * .75) * 4.4 * S); g.stroke(); } g.textAlign = 'left';
   } else if (o.street) { g.font = `600 ${30 * S}px ${SANS}`; g.fillStyle = '#fff'; g.shadowColor = 'rgba(5,8,20,.8)'; g.shadowBlur = 14 * S; g.fillText(o.street, 40 * S, H - 40 * S); g.shadowBlur = 0; }
   if (o.note) { g.font = `700 ${40 * S}px ${SANS}`; g.fillStyle = '#fff'; g.shadowColor = 'rgba(5,8,20,.8)'; g.shadowBlur = 14 * S; g.fillText(o.note, 40 * S, H - (o.street ? 84 : 40) * S); g.shadowBlur = 0; }
-  if (o.sign) { g.font = `italic 800 ${(o.card ? 20 : 27) * S}px ${SANS}`; g.textAlign = 'right'; if (o.card) { g.fillStyle = '#8a867b'; g.fillText('IF DRIFT', W - 38 * S, H - 16 * S); } else { g.fillStyle = 'rgba(255,255,255,.86)'; g.shadowColor = 'rgba(5,8,20,.8)'; g.shadowBlur = 10 * S; g.fillText('IF DRIFT', W - 40 * S, H - 40 * S); } }
+  if (o.sign) { g.font = `italic 800 ${(o.card ? 20 : 27) * S}px ${SANS}`; g.textAlign = 'right'; if (o.card) { g.fillStyle = '#8a867b'; drawLogo(g, 'ink', W - 36 * S, H - 33 * S, 22 * S, 'right'); } else { g.fillStyle = 'rgba(255,255,255,.86)'; g.shadowColor = 'rgba(5,8,20,.8)'; g.shadowBlur = 10 * S; drawLogo(g, 'ember', W - 38 * S, H - 74 * S, 42 * S, 'right'); } }
   g.restore();
 }
 /** віддати файл: телефонне «Поділитися» або звичайне збереження */
 export function keep(b: Blob, name: string) { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); }
-export async function give(b: Blob, name: string, text: string): Promise<'shared' | 'cancel' | 'saved'> { const f = new File([b], name, { type: b.type }), d: ShareData = { files: [f], title: 'IF DRIFT', text }; if (navigator.canShare?.(d)) try { await navigator.share(d); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancel'; } keep(b, name); return 'saved'; }
+export async function give(b: Blob, name: string, text: string): Promise<'shared' | 'cancel' | 'saved'> { const f = new File([b], name, { type: b.type }), d: ShareData = { files: [f], title: 'Caliber Airlines', text }; if (navigator.canShare?.(d)) try { await navigator.share(d); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancel'; } keep(b, name); return 'saved'; }
 export const stamp = () => { const d = new Date(), p = (v: number) => String(v).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };

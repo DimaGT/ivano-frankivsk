@@ -1,4 +1,5 @@
 // Наліпки на передніх дверях: малюнок на полотні, у лак його кладе шейдер кузова, тож зайвих викликів малювання немає.
+import { drawLogo, logo, whenLogo } from '../ui/brand';
 import * as THREE from 'three';
 
 const W = 1024, H = 400, F = '"Avenir Next","Segoe UI",Roboto,sans-serif';
@@ -17,16 +18,18 @@ function embroidery(g: G2) {
 }
 const WORD: Record<string, (g: G2) => void> = {
   vysh: embroidery,
-  ifd: g => { g.fillStyle = '#f4f5f7'; g.textAlign = 'center'; fit(g, 'IF DRIFT', W - 80, 230, 'italic 800'); g.fillText('IF DRIFT', W / 2, 260); g.fillStyle = '#ff8a3c'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(90 + i * 40, 310); g.lineTo(112 + i * 40, 310); g.lineTo(96 + i * 40, 350); g.lineTo(74 + i * 40, 350); g.fill(); } g.fillRect(290, 322, W - 370, 12); },
+  ifd: g => { g.fillStyle = '#f4f5f7'; g.textAlign = 'center'; drawLogo(g, 'ember', W / 2, 206 - (W - 60) / 14.4, (W - 60) / 7.2, 'center'); },
   yoy: g => { g.fillStyle = '#ffcf1f'; g.beginPath(); g.ellipse(W / 2, 190, 400, 158, -.05, 0, 7); g.fill(); g.beginPath(); g.moveTo(250, 290); g.lineTo(190, 392); g.lineTo(360, 322); g.fill(); g.fillStyle = '#12141c'; g.textAlign = 'center'; g.font = `italic 800 210px ${F}`; g.fillText('Йой!', W / 2, 262); },
   flag: g => { for (const [c, y] of [['#1f62d0', 0], ['#ffcf1f', 1]] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(130 - y * 45, 120 + y * 80); g.lineTo(W - 10 - y * 45, 120 + y * 80); g.lineTo(W - 55 - y * 45, 200 + y * 80); g.lineTo(85 - y * 45, 200 + y * 80); g.fill(); } },
+  egg: g => { const L = g.createLinearGradient(0, 40, 0, 360); L.addColorStop(0, '#ffe9a8'); L.addColorStop(.55, '#e2a92f'); L.addColorStop(1, '#a86a12'); g.fillStyle = L; g.save(); g.translate(190, 205); g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.2832, r = 118 * (1 + .14 * Math.cos(a)), x = Math.sin(a) * r * .86, y = -Math.cos(a) * r * 1.22; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.fill(); g.clip(); g.strokeStyle = '#7a1420'; g.lineWidth = 9; for (const y of [-70, 40]) { g.beginPath(); for (let x = -130; x <= 130; x += 26) g.lineTo(x, y + (x / 26 & 1 ? 16 : -16)); g.stroke(); } g.fillStyle = '#7a1420'; for (let i = -3; i < 4; i++) { g.save(); g.translate(i * 34, -15); g.rotate(.785); g.fillRect(-9, -9, 18, 18); g.restore(); } g.restore(); g.textAlign = 'left'; g.fillStyle = '#f4f5f7'; fit(g, 'ТРИНАДЦЯТА', 610, 130, 'italic 800'); g.fillText('ТРИНАДЦЯТА', 360, 215); g.fillStyle = '#ffcf4a'; g.font = `700 50px ${F}`; g.fillText('три кола Ратушею', 364, 290); },
+  rol: g => { g.save(); g.translate(205, 205); g.rotate(-.22); g.fillStyle = '#14261a'; g.beginPath(); g.ellipse(0, 0, 150, 142, 0, 0, 7); g.fill(); g.fillStyle = '#f6f3ea'; g.beginPath(); g.ellipse(0, 0, 126, 119, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,110,90,.35)'; g.lineWidth = 5; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 66 + i % 3 * 17; g.beginPath(); g.ellipse(Math.cos(a) * r, Math.sin(a) * r * .94, 9, 5, a, 0, 7); g.stroke(); } g.fillStyle = '#ff7a4a'; g.beginPath(); g.roundRect(-48, -40, 62, 62, 14); g.fill(); g.fillStyle = '#ffd0b8'; for (const y of [-26, -8, 10]) g.fillRect(-46, y, 58, 5); g.fillStyle = '#7ac04a'; g.beginPath(); g.roundRect(18, -20, 32, 54, 12); g.fill(); g.restore(); g.fillStyle = '#f4f5f7'; g.textAlign = 'left'; g.font = `italic 800 190px ${F}`; g.fillText('РОЛИ', 385, 205); g.fillStyle = '#ff7a4a'; g.font = `italic 800 128px ${F}`; g.fillText('БОКОМ', 372, 335); },
   bam: g => { g.lineWidth = 26; g.lineJoin = 'round'; g.strokeStyle = '#12141c'; g.fillStyle = '#e2342b'; g.textAlign = 'center'; g.save(); g.translate(W / 2, 285); g.rotate(-.06); g.font = `italic 800 330px ${F}`; g.strokeText('БАМ', 0, 0); g.fillText('БАМ', 0, 0); g.restore(); },
 };
 export class Stickers {
   u = { uStk: { value: null as THREE.Texture | null }, uStkK: { value: 0 } }; private c = document.createElement('canvas'); private cur = '';
   /** id: '' — нічого, a<район>:<рівень>, інакше назва малюнка; name — підпис району */
   set(id: string, name = '', k = 1) {
-    const key = id + name + k; if (key === this.cur) return; this.cur = key; const f = WORD[id]; if (!id || !f && !name) { this.u.uStkK.value = 0; return; } const c = this.c; c.width = W; c.height = H; const g = c.getContext('2d')!; if (f) f(g); else area(g, name, k);
+    const key = id + name + k; if (key === this.cur) return; this.cur = key; if (id === 'ifd' && !logo('ember')) whenLogo(() => { if (this.cur === key) { this.cur = ''; this.set(id, name, k); } }); const f = WORD[id]; if (!id || !f && !name) { this.u.uStkK.value = 0; return; } const c = this.c; c.width = W; c.height = H; const g = c.getContext('2d')!; if (f) f(g); else area(g, name, k);
     this.u.uStk.value?.dispose(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; this.u.uStk.value = t; this.u.uStkK.value = 1;
   }
   constructor() { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; this.u.uStk.value = t; }

@@ -12,10 +12,12 @@ import { placeSignals } from './signals.mjs';
 import { placePower, placeWires } from './wires.mjs';
 import { BUILT, COMPLEXES, complexOf, complexLevels, guessLevels } from './complexes.mjs';
 import { addressIndex } from './addresses.mjs';
+import { yearsIndex } from './years.mjs';
 import { placeGifts } from './gifts.mjs';
 import { findExits } from './exits.mjs';
 import { PARK, SQUARES, XMAS, PIXEL, alley, parkTrees, parkObjects } from './park.mjs';
 /** кольори справжніх фасадів за фото Wikimedia Commons (id контуру OSM -> [r, g, b, поверхи]) */ const FACADE = JSON.parse(fs.readFileSync(new URL('../data/facades.json', import.meta.url)));
+import { UPS, onRail, railNear } from '../src/map/railway.ts';
 import { H, setHeights, prepBridge, project, along, len, deckOff, DS } from '../src/map/heights.ts';
 
 const LAT0 = 48.9226, LON0 = 24.7111, CH = 500, S = 100;
@@ -29,7 +31,7 @@ let seed = 1337;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const hash = id => { let h = (id ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-const MIN = [-2600, -2800], MAX = [2450, 2500];
+const MIN = [-2600, -2800], MAX = [2950, 2500];
 const inBounds = (x, z) => x > MIN[0] && x < MAX[0] && z > MIN[1] && z < MAX[1];
 
 // ---------- визначні місця: модель (landmarks.ts), рамка [центр x, z, кут°], назва на мапі ----------
@@ -256,7 +258,7 @@ for (const b of outB) {
     let st = -1;
     for (let k = 0; k <= n; k++) {
       let ok = k < n;
-      if (ok) { const t = (k + .5) / n, x = a[0] + (c[0] - a[0]) * t, z = a[1] + (c[1] - a[1]) * t; for (const s of rg.near(x, z, 4)) if (segD(x, z, s) < Math.min(2.6, s.r.w / 2)) { ok = false; break; } }
+      if (ok) { const t = (k + .5) / n, x = a[0] + (c[0] - a[0]) * t, z = a[1] + (c[1] - a[1]) * t; for (const s of rg.near(x, z, 4)) { const D = segD(x, z, s); if (D >= Math.min(2.6, s.r.w / 2)) continue; /* проїзд уздовж стіни її не відчиняє, лише крізь неї */ const l = Math.hypot(s.x1 - s.x0, s.z1 - s.z0) || 1, cross = Math.abs((s.x1 - s.x0) * (c[1] - a[1]) - (s.z1 - s.z0) * (c[0] - a[0])) / l / (L || 1); if (cross < .5 && D > 1.25) continue; ok = false; break; } }
       if (ok && st < 0) st = k;
       if (!ok && st >= 0) { b.col.push([a[0] + (c[0] - a[0]) * st / n, a[1] + (c[1] - a[1]) * st / n, a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n]); st = -1; }
     }
@@ -297,7 +299,10 @@ roads.forEach((r, ri) => {
     }
   }
 });
-for (const r of rails) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (inBounds(m[0], m[1])) C(m[0], m[1]).d.push({ p: [a, b], w: 3, c: 6, one: 0, l: 0, s: 0, f: [0, 0], pre: i > 1 ? r.p[i - 2] : null, post: r.p[i + 1] || null }); }
+/** колія на насипі малюється разом із ним: на землі лишаємо тільки те, що поза ним. Точки кожні 6 м */
+const lifted = (x, z) => { const [s, v] = railNear(x, z), u = UPS.find(q => s > q.a - q.r * .8 && s < q.b + q.r * .8); return !!u && v > u.w[0] - .5 && v < u.w[1] + .5; };
+for (const r of rails) for (let i = r.p.length - 1; i > 0; i--) { const a = r.p[i - 1], b = r.p[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6); if (n > 1 && UPS.some(u => { const s = railNear(a[0], a[1]), q = railNear(b[0], b[1]); return Math.min(Math.abs(s[1]), Math.abs(q[1])) < 16 && Math.max(s[0], q[0]) > u.a - u.r && Math.min(s[0], q[0]) < u.b + u.r; })) r.p.splice(i, 0, ...Array.from({ length: n - 1 }, (_, k) => [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n])); }
+for (const r of rails) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (lifted(m[0], m[1])) continue; if (inBounds(m[0], m[1])) C(m[0], m[1]).d.push({ p: [a, b], w: 3, c: 6, one: 0, l: 0, s: 0, f: [0, 0], pre: i > 1 ? r.p[i - 2] : null, post: r.p[i + 1] || null }); }
 
 // ---------- полігони поверхонь ----------
 const { Clipper, ClipperOffset, JoinType, EndType, ClipType, PolyType, PolyFillType, PolyTree, JS } = ClipperLib;
@@ -457,8 +462,9 @@ const fen = placeFences(JSON.parse(fs.readFileSync(new URL('data/geo_extra.json'
   addCar: (x, z, a, col, poly) => { const fx = Math.sin(a), fz = Math.cos(a); for (const o of [-2.2, 0, 2.2]) { const px = x + fx * o, pz = z + fz * o; if (!inBounds(px, pz) || !inPoly(px, pz, poly) || inBuilding(px, pz) || bldGap(px, pz) < .7 || roadGap(px, pz) < .6 || objs.clr.some(q => Math.hypot(q[0] - px, q[1] - pz) < q[2])) return false; } if ([...cg.near(x, z, 2.4)].some(q => Math.hypot(q[0] - x, q[1] - z) < 2.4)) return false; const c = [x, z, a, col]; cg.add(x, z, x, z, c); C(x, z).cars.push(c); nc++; return true; } }); objs.clr.push(...fen.clr);
 for (const [a, b] of placePower(fen.power, towers, { inBounds, clear: (x, z) => !inBuilding(x, z) && bldGap(x, z) > 2.4 && roadGap(x, z) > 2.4 && !onDeck(x, z), add: (x, z) => { put(x, z, 0, 28, 26); objs.clr.push([x, z, 4]); return C(x, z).ex.at(-1); } })) (C((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).pw ||= []).push([a, b]);
 towers.forEach(t => { t[2] = +t[2].toFixed(3); });
+objs.clr.push([-56.6, -66, 1.5]); /* авто стояло просто на лінії заїзду «Ратуша» */
 for (const c of chunks.values()) { // нічого не росте і не стоїть крізь пам'ятки, вивіски й фонтани
-  const bad = ([x, z, , , , y]) => !(y > .05) && brOut.some(b => !b.foot && x > b.bb[0] - 12 && x < b.bb[2] + 12 && z > b.bb[1] - 12 && z < b.bb[3] + 12 && (q => !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 2.5)(project(b, x, z))) || objs.clr.some(o => Math.abs(o[0] - x) < 20 && Math.hypot(o[0] - x, o[1] - z) < o[2]) || EXTRA.some(e => e[3] > 2 && Math.hypot(e[0] - x, e[1] - z) < 10) || [...bg.near(x, z, 6)].some(s => s.b.kind >= 10 && segD(x, z, s) < 4.2) || (Math.hypot(x + 1741.1, z - 1073.6) < 30 && Math.abs((x + 1741.1) * -Math.sin(.9547) + (z - 1073.6) * Math.cos(.9547)) < 3); c.trees = c.trees.filter(t => !bad(t)); c.cars = c.cars.filter(t => !bad(t)); c.lamps = c.lamps.filter(t => !bad(t));
+  const bad = ([x, z, , , , y]) => !(y > .05) && brOut.some(b => !b.foot && x > b.bb[0] - 12 && x < b.bb[2] + 12 && z > b.bb[1] - 12 && z < b.bb[3] + 12 && (q => !q.out && Math.abs(q.lat) < b.w / 2 + b.sw + 2.5)(project(b, x, z))) || objs.clr.some(o => Math.abs(o[0] - x) < 20 && Math.hypot(o[0] - x, o[1] - z) < o[2]) || EXTRA.some(e => e[3] > 2 && Math.hypot(e[0] - x, e[1] - z) < 10) || [...bg.near(x, z, 6)].some(s => s.b.kind >= 10 && segD(x, z, s) < 4.2) || (Math.hypot(x + 1741.1, z - 1073.6) < 30 && Math.abs((x + 1741.1) * -Math.sin(.9547) + (z - 1073.6) * Math.cos(.9547)) < 3); const rail = t => bad(t) || onRail(t[0], t[1], .6); c.trees = c.trees.filter(t => !rail(t)); c.cars = c.cars.filter(t => !rail(t)); c.lamps = c.lamps.filter(t => !rail(t));
 }
 // ---------- світлофори, контактна мережа, гірлянди: лише там, де є вільний тротуар або стіна ----------
 const posts = [], small = new Grid(10); for (const c of chunks.values()) for (const e of c.ex || []) if (e[3] !== 6 && e[3] !== 2) small.add(e[0], e[1], e[0], e[1], e);
@@ -475,6 +481,8 @@ console.log({ lakeLamps: nLake, benches: nBench, edge: nEdge, shops: shops.lengt
 const dir = new URL('public/city/', root); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 let total = 0;
 for (const b of outB) C(b.cx, b.cz).b.push(b);
+/* стіни, що заходять у сусідні квадрати карти: інакше на межі крізь будинок можна проїхати */
+let nx = 0; for (const b of outB) { const h = ck(b.cx, b.cz), t = new Set(); for (const s of b.col) { t.clear(); const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.ceil(L / 4) || 1; for (let k = 0; k <= n; k++) for (const [i, j] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) t.add(ck(s[0] + (s[2] - s[0]) * k / n + i, s[1] + (s[3] - s[1]) * k / n + j)); for (const k of t) if (k !== h && chunks.has(k)) { (chunks.get(k).xs ||= []).push(s); nx++; } } } console.log('стін на межах квадратів', nx);
 const list = [];
 for (const [key, c] of chunks) {
   const [ix, iz] = key.split('_').map(Number), x0 = ix * CH, z0 = iz * CH;
@@ -482,7 +490,7 @@ for (const [key, c] of chunks) {
   const P = (q, ...r) => [Math.round((q[0] - x0) * 100), Math.round((q[1] - z0) * 100), ...r];
   const o = {
     b: c.b.map(b => [cm(b.p), +b.h.toFixed(2), b.lv, b.st === 7 ? 70 + b.zk : b.st, b.kind, b.pr, b.roof, b.seed, b.shop, b.col.map(s => s.map((v, i) => Math.round((v - (i % 2 ? z0 : x0)) * 100))).flat(), ...(b.ps ? [[...P([b.ps.x, b.ps.z]), +b.ps.a.toFixed(4), (({ nm, a, sg, ...q }) => q)(b.ps.ps)]] : b.lm ? [[...P([b.lm[1], b.lm[2]]), +(b.lm[3] * Math.PI / 180).toFixed(4)]] : b.se || b.cw ? [0, b.se ? [...b.se] : 0, ...(b.cw ? [b.cw] : [])] : [])]),
-    ...(c.sg ? { sg: c.sg.map(s => [...P([s[0], s[1]]), ...P([s[2], s[3]]), s[4]]) } : {}), ...(c.ex ? { ex: c.ex.map(e => P(e, +e[2].toFixed(3), e[3], +e[4].toFixed(2))) } : {}),
+    ...(c.xs ? { xs: c.xs.flatMap(s => [...P([s[0], s[1]]), ...P([s[2], s[3]])]) } : {}), ...(c.sg ? { sg: c.sg.map(s => [...P([s[0], s[1]]), ...P([s[2], s[3]]), s[4]]) } : {}), ...(c.ex ? { ex: c.ex.map(e => P(e, +e[2].toFixed(3), e[3], +e[4].toFixed(2))) } : {}),
     road: c.road, side: c.side, ped: c.ped, ice: c.ice, ...(c.riv.length ? { riv: c.riv } : {}), ground: c.ground,
     r: c.r.map(r => [cm(r.p), +r.w.toFixed(1), r.c, r.n]),
     d: c.d.map(d => [cm(d.p), +d.w.toFixed(1), d.c, d.one, d.l, +d.s.toFixed(1), d.f, d.pre ? P(d.pre) : 0, d.post ? P(d.post) : 0, d.br ?? -1]),
@@ -510,6 +518,8 @@ for (const [id, n, D, front] of VIEW) {
 places.push(...objs.marks); if (PK) spotsOut.push(['Ялинка в парку', -1129.5, 1181.8, -.734]);
 fs.writeFileSync(new URL('signs.json', dir), JSON.stringify({ pal: signs.pal, s: signs.s.map(s => [+s[0].toFixed(2), +s[1].toFixed(2), +s[2].toFixed(3), +s[3].toFixed(2), +s[4].toFixed(2), s[5], s[6], s[7], s[8]]) }));
 fs.writeFileSync(new URL('traffic.json', dir), JSON.stringify(trafficGraph(roads, signals, MIN, MAX)));
+/* де стрижуть: поруч у барбершопі меню знижка */ fs.writeFileSync(new URL('barbers.json', dir), JSON.stringify(signs.hair));
+fs.writeFileSync(new URL('years.json', dir), JSON.stringify(yearsIndex(buildings, inBounds)));
 fs.writeFileSync(new URL('addr.json', dir), JSON.stringify(addressIndex([...raw.elements, ...JSON.parse(fs.readFileSync(new URL('data/poi_all.json', root))).elements.filter(e => e.type === 'node')], roads, names, { center, inBounds })));
-fs.writeFileSync(new URL('index.json', dir), JSON.stringify({ gifts: placeGifts(map, MIN, MAX), exits: findExits(roads, MIN, MAX, names), size: CH, chunks: list, names, map, water: wmap, min: MIN, max: MAX, places, xmas: { main: XMAS, pixel: PIXEL }, train: globalThis.TRAIN, shops: shops.map(s => [s[0], Math.round(s[1]), Math.round(s[2])]), spots: spotsOut, terrain, bridges: brOut.map(({ L, bb, ...b }) => b) }));
+fs.writeFileSync(new URL('index.json', dir), JSON.stringify({ /* сітка подарунків рахується від старої межі: знайдене гравцями не губиться */ gifts: placeGifts(map, MIN, [2450, 2500]), exits: findExits(roads, MIN, MAX, names), size: CH, chunks: list, names, map, water: wmap, min: MIN, max: MAX, places, xmas: { main: XMAS, pixel: PIXEL }, train: globalThis.TRAIN, shops: shops.map(s => [s[0], Math.round(s[1]), Math.round(s[2])]), spots: spotsOut, terrain, bridges: brOut.map(({ L, bb, ...b }) => b) }));
 console.log({ chunks: list.length, MB: (total / 1e6).toFixed(1), buildings: outB.length, ribbons, lamps: nl, trees: nt, cars: nc, cross: zg.length, spots });

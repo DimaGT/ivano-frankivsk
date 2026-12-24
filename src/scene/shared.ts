@@ -9,10 +9,11 @@ export const U = {
   uLampC: { value: new THREE.Vector2() },
   uRefl: { value: null as THREE.Texture | null },
   uReflM: { value: new THREE.Matrix4() },
-  uReflOn: { value: 1 },
+  uReflOn: { value: 1 }, /** малюємо в згладжений буфер: решітки віддають покриття, а не «є/нема» */ uA2c: { value: 0 },
   uDetail: { value: 1 }, /** 1 — темно, горять вікна й вивіски; 0 — день */ uNight: { value: 1 }, /** висота полотна моста під авто: ліхтарі на мосту світять на нього */ uDeck: { value: 0 },
   /** удар басу 0–1: неон, гірлянда, люди блимають і гойдаються в такт */ uBeat: { value: 0 },
-  /** сніг на землі й дахах 0–1, сніг на дорозі 0–2, волога дороги */ uSn: { value: 1 }, uRs: { value: 1 }, uWt: { value: 1 }, /** новорічна хвиля світла: x, z, радіус, сила */ uNY: { value: new THREE.Vector4(0, 0, 0, 0) }, /** затемнення: x, z, радіус, частка темного кільця */ uPO: { value: new THREE.Vector4(0, 0, 0, 0) }, /** відлік на головній ялинці 0–1, 0 — звичайні вогні */ uCnt: { value: 0 },
+  /** сніг на землі й дахах 0–1, сніг на дорозі 0–2, волога дороги */ uSn: { value: 1 }, uRs: { value: 1 }, uWt: { value: 1 }, /** зелена трава 0–1, осінь 0–1, літній одяг 0–1 */ uGr: { value: 0 }, uAu: { value: 0 }, uSm: { value: 0 }, /** новорічна хвиля світла: x, z, радіус, сила */ uNY: { value: new THREE.Vector4(0, 0, 0, 0) }, /** затемнення: x, z, радіус, частка темного кільця */ uPO: { value: new THREE.Vector4(0, 0, 0, 0) }, /** святкові вогні на хатах: 1, поки стоять ялинки */ uFst: { value: 1 }, /** відлік на головній ялинці 0–1, 0 — звичайні вогні */ uCnt: { value: 0 },
+  /** бас із машини: x, z, радіус, сила — у вікнах поруч прокидаються */ uBas: { value: new THREE.Vector4(0, 0, 60, 0) }, /** глибока ніч 0–1 */ uLate: { value: 0 }, /** бічні вікна M3 опущено 0–1 */ uWin: { value: 0 },
   uSigns: { value: null as THREE.Texture | null }, /** межі міста: за ними все ховає завірюха */ uEdge: { value: new THREE.Vector4(-1e5, -1e5, 1e5, 1e5) },
   uTer: { value: null as THREE.Texture | null }, uTerO: { value: new THREE.Vector4(0, 0, .04, 2) }, /** 0 — пласко (відбиття), 1 — з рельєфом */ uTerK: { value: 0 }, /** висота землі під авто: усе рахується від неї */ uTerB: { value: 0 },
 };
@@ -60,7 +61,7 @@ vec3 fogCol(vec3 d){ return mix(skyBase(normalize(vec3(d.x,.03,d.z))),skyBase(d)
 
 const FRAG_PARS = /* glsl */`
 varying vec3 vWP,vRel; varying float vTh;
-uniform float uTime,uFogD,uDeck,uNight,uLg,uDr,uFl,uSn,uRs,uWt; uniform vec4 uEdge,uNY,uPO; uniform sampler2D uLamp; uniform vec2 uLampC;
+uniform float uFst,uTime,uFogD,uDeck,uNight,uLg,uDr,uFl,uSn,uRs,uWt,uGr,uAu,uSm,uLate; uniform vec4 uEdge,uNY,uPO,uBas; uniform sampler2D uLamp; uniform vec2 uLampC;
 ${NOISE}${SKY}
 vec4 lampAt(vec3 p,vec3 n){
   vec2 uv=(p.xz+n.xz*1.1-uLampC)/${LAMP_SPAN.toFixed(1)}+.5;
@@ -82,7 +83,7 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts): T {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, SKY_U, o.uniforms || {}, { uLg: { value: o.lampGain ?? 1 }, uDr: { value: o.direct ?? 1 }, uFl: { value: o.fill ?? 0 } });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP,vRel; varying float vTh; uniform float uTime,uSn;\n${TERR}${o.vpars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP,vRel; varying float vTh; uniform float uTime,uSn,uAu,uSm;\n${TERR}${o.vpars || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vert || ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${LIFT}`).replace('#include <fog_vertex>', '');
     s.fragmentShader = s.fragmentShader

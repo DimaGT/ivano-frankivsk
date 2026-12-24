@@ -1,5 +1,5 @@
 {
-  "id": "./", "name": "IF DRIFT — дрифт зимовим Івано-Франківськом", "short_name": "IF DRIFT", "lang": "uk",
+  "id": "./", "name": "Caliber Airlines — дрифт зимовим Івано-Франківськом", "short_name": "Caliber Airlines", "lang": "uk",
   "description": "Дрифтуй справжніми вулицями Івано-Франківська. Працює й без інтернету.",
   "start_url": "./", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "any",
   "background_color": "#0b1020", "theme_color": "#0b1020", "categories": ["games"],

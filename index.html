@@ -2,16 +2,16 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>IF DRIFT — дрифт зимовим Івано-Франківськом</title>
+<title>Caliber Airlines — дрифт зимовим Івано-Франківськом</title>
 <meta name="description" content="Дрифтуй справжніми вулицями зимового Івано-Франківська просто в браузері. Знайди свій будинок, збери медалі, поклич друга.">
 <meta name="theme-color" content="#0b1020">
-<meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="IF DRIFT">
-<meta property="og:title" content="IF DRIFT — дрифт зимовим Івано-Франківськом">
+<meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="Caliber Airlines">
+<meta property="og:title" content="Caliber Airlines — дрифт зимовим Івано-Франківськом">
 <meta property="og:description" content="Справжні вулиці, сніг і M3. Знайди свій будинок і проїдь повз нього боком.">
 <meta property="og:image" content="%SITE%og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="%SITE%og.jpg">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1020'/><path d='M6 24C12 23 21 19 25 8' stroke='%23ffb06a' stroke-width='3.4' fill='none' stroke-linecap='round'/><path d='M12 26c6-2 12-6 15-13' stroke='%235ab0ff' stroke-width='3.4' fill='none' stroke-linecap='round'/></svg>">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="IF DRIFT"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Caliber Airlines"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="/src/ui/style.css">
 </head>
 <body class="menu">
@@ -36,19 +36,21 @@
 <div id="bigmap"><canvas></canvas><div id="mapFind"></div><div id="mapPick"></div><div id="mapZoom"><button id="mapIn" aria-label="Наблизити">+</button><button id="mapOut" aria-label="Віддалити">−</button></div><p id="mapHint"></p><button id="mapClose">Закрити</button></div>
 <div id="splash">
   <div class="card">
-    <h1>IF&nbsp;DRIFT</h1>
+    <h1><img src="/brand/logo-ember.png" alt="Caliber Airlines" width="1200" height="167"></h1>
     <p class="sub">Івано-Франківськ, зима</p>
     <button id="go" disabled><i></i><span>Завантаження міста…</span></button>
     <nav id="tabs" role="tablist"><button data-t="drive" class="on">Їхати</button><button data-t="city">Місто</button><button data-t="car">Авто</button><button data-t="set">Налаштування</button></nav>
     <section data-p="drive">
       <div id="find"></div>
       <div class="row"><label>Старт</label><div id="spots" class="seg"></div></div>
+      <div class="row"><label>Робота</label><div id="jobs" class="seg"></div></div>
       <div class="row"><label>Заїзди</label><div id="races" class="seg"></div></div>
       <div class="row"><label>Дрифт</label><div><div id="hand" class="seg"></div><small id="handHint"></small></div></div>
       <div class="row"><label>Компанія</label><div id="party" class="seg"></div></div>
+      <div class="row"><label>Пасажир</label><div id="guest" class="seg"></div></div>
       <p id="progress"></p>
     </section>
-    <section data-p="city" hidden><div id="areas"></div></section>
+    <section data-p="city" hidden><div id="areas"></div><div id="mags"></div><div id="album"></div></section>
     <section data-p="car" hidden>
       <p class="purse">На рахунку <b id="purse">0 ₴</b></p>
       <div class="row"><label>Колір</label><div id="paints"></div></div>
@@ -69,7 +71,7 @@
     </section>
   </div>
 </div>
-<footer id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, рельєф: <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM" target="_blank" rel="noopener">Copernicus DEM</a>, модель M3: <a href="https://sketchfab.com/3d-models/2015-bmw-m3-f80-547ab5f3b534473fbef71404bae708c5" target="_blank" rel="noopener">Ddiaz Design</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. <button id="who">Автори звуків</button></footer>
+<footer id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, рельєф: <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM" target="_blank" rel="noopener">Copernicus DEM</a>, модель M3: <a href="https://sketchfab.com/3d-models/2015-bmw-m3-f80-547ab5f3b534473fbef71404bae708c5" target="_blank" rel="noopener">Ddiaz Design</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. <button id="who">Автори моделей і звуків</button></footer>
 <dialog id="authors"></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>

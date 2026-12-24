@@ -17,7 +17,8 @@ export class Train {
   private set(i: number, x: number, z: number, h: number) { const o = this.pose[i]; o[0] = x; o[1] = z; o[2] = h; }
   /** поставити: голова в точці, вагончики позаду */
   place(x: number, z: number, h: number) { this.following = false; this.solid(true); this.v = 0; this.trail = []; this.L = this.s = 0; for (let i = 0; i < 3; i++) this.set(i, x - Math.sin(h) * CAR * i, z - Math.cos(h) * CAR * i, h); this.sync(); }
-  park() { this.board(false); this.place(...this.home); }
+  /** стати тут, а додому — коли гравець уже не бачить */ leave() { this.board(false); this.following = false; this.solid(true); this.v = 0; this.late = true; } private late = false;
+  park() { this.late = false; this.board(false); this.place(...this.home); }
   get x() { return this.pose[0][0]; } get z() { return this.pose[0][1]; }
   /** рушити слідом за авто: спершу власний хвіст, далі шлях гравця */
   follow() { const p = this.game.d.car.phys; this.trail = []; this.L = 0; for (let i = 2; i >= 0; i--) this.push(this.pose[i][0], this.pose[i][1]); this.s = this.L; const n = Math.max(1, Math.round(Math.hypot(p.x - this.x, p.z - this.z) / 1.2)), x = this.x, z = this.z; for (let i = 1; i <= n; i++) this.push(x + (p.x - x) * i / n, z + (p.z - z) * i / n); this.following = true; this.solid(false); }
@@ -30,5 +31,5 @@ export class Train {
     for (let i = 0; i < 3; i++) { const s = this.s - CAR * i, a = this.at(s + 1.1), b = this.at(s - 1.1); this.set(i, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) > .2 ? Math.atan2(a[0] - b[0], a[1] - b[1]) : this.pose[i][2]); } this.sync(); return D;
   }
   private sync() { const c = this.game.d.city; this.pose.forEach(([x, z, h], i) => { const m = this.cars[i]; m.position.set(x, (c.deck(x, z)?.y || 0) + .02, z); m.rotation.y = h; for (let j = 0; j < 2; j++) { const q = this.circ[i * 2 + j], o = j ? -.7 : .7; q.x = x + Math.sin(h) * o; q.z = z + Math.cos(h) * o; q.vx = this.following ? Math.sin(h) * this.v : 0; q.vz = this.following ? Math.cos(h) * this.v : 0; } }); }
-  render(cam: THREE.Vector3) { this.root.visible = Math.hypot(this.x - cam.x, this.z - cam.z) < 260; }
+  render(cam: THREE.Vector3) { if (this.late && !this.following && Math.hypot(this.x - cam.x, this.z - cam.z) > 130) this.park(); this.root.visible = Math.hypot(this.x - cam.x, this.z - cam.z) < 260; }
 }

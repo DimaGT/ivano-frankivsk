@@ -1,7 +1,7 @@
 // Траси заїздів: на яких вулицях, якого виду й через які точки. Лінію між точками прокладає навігатор (Nav), тож вона завжди лежить на дорозі.
 import { makePath, type Nav, type Path } from './Nav';
 
-export type Kind = 'track' | 'chain' | 'ring' | 'ice' | 'wall';
+export type Kind = 'track' | 'chain' | 'ring' | 'ice' | 'wall' | 'lap';
 export interface Track { id: string; n: string; kind: Kind; /** точки маршруту, xz */ via: number[]; /** точки — готова лінія, навігатор не потрібен */ raw?: boolean; laps?: number; /** множник порогів медалей: на вузьких вулицях і льоду очки даються важче */ k?: number; /** підказка на картці старту */ tip?: string }
 
 export const KINDS: Record<Kind, [string, string]> = {
@@ -9,6 +9,7 @@ export const KINDS: Record<Kind, [string, string]> = {
   chain: ['Ланцюг', 'Не дай комбо обірватись: рахується найдовша серія'],
   ring: ['Кільце', 'Три кола боком. Напрямок показують стрілки на дорозі'],
   ice: ['Лід', 'Зчеплення майже немає. Очки за кут, швидкість мала'],
+  lap: ['Коло на час', 'Два кола льодом. Боком чи рівно — байдуже, рахується лише час'],
   wall: ['Впритул', 'Очки лише біля стін, бордюрів і парканів'],
 };
 
@@ -21,6 +22,7 @@ export const TRACKS: Track[] = [
   { id: 'ratusha', n: 'Ратуша', kind: 'ring', laps: 3, raw: true, via: [-79, -69, 2, -40, -25, 40, -35, 62, -35, 80, -75, 70, -123, 52, -113, 35, -93, -26] },
   { id: 'vokzal', n: 'Вокзал', kind: 'ring', laps: 3, raw: true, via: [754.5, -611.1, 743.6, -607.5, 736.8, -598.2, 736.8, -586.8, 743.6, -577.5, 754.5, -573.9, 765.4, -577.5, 772.2, -586.8, 772.2, -598.2, 765.4, -607.5] },
   { id: 'ozero', n: 'Міське озеро', kind: 'ice', raw: true, via: [-1655, 985, -1560, 905, -1450, 855, -1350, 905, -1275, 830, -1330, 730, -1440, 690, -1530, 775, -1605, 880] },
+  { id: 'koloozero', n: 'Крижане коло', kind: 'lap', raw: true, laps: 2, via: [-1450, 855, -1350, 905, -1275, 830, -1330, 730, -1440, 690, -1530, 775, -1585, 850, -1545, 900] },
   { id: 'stare', n: 'Старе місто', kind: 'wall', via: [30, -250, 115, -165, 36, -98, -50, -113, -81, -117, -79, -69, -20, -48] },
   { id: 'pasichna', n: 'Пасічна', kind: 'track', via: [-1600, -1570, -1490, -1660, -1230, -1750, -1150, -1850, -1165, -2030, -1090, -2180] },
   { id: 'kaskad', n: 'Каскад', kind: 'track', via: [1540, -755, 1750, -945, 1835, -1035, 2280, -1052] },
@@ -32,7 +34,7 @@ export const TRACKS: Track[] = [
 /** лінія траси: шматки маршруту між сусідніми точками; кільце повторюється стільки разів, скільки кіл */
 export function trackPath(t: Track, nav: Nav | null): Path | null {
   let p: number[] = [], br: number[] = []; const v = t.via;
-  if (t.raw) { p = smooth(v, t.kind === 'ring'); if (t.kind === 'ring') { const one = p.slice(); for (let l = 1; l < (t.laps || 1); l++) p.push(...one); p.push(one[0], one[1]); } br = p.map(() => 0); }
+  if (t.raw) { const ring = t.kind === 'ring' || t.kind === 'lap'; p = smooth(v, ring); if (ring) { const one = p.slice(); for (let l = 1; l < (t.laps || 1); l++) p.push(...one); p.push(one[0], one[1]); } br = p.map(() => 0); }
   else {
     if (!nav) return null;
     for (let i = 0; i + 3 < v.length; i += 2) { const h = p.length > 3 ? Math.atan2(p[p.length - 2] - p[p.length - 4], p[p.length - 1] - p[p.length - 3]) : undefined, w = nav.route(v[i], v[i + 1], v[i + 2], v[i + 3], h); if (!w) return null; p.push(...w.p.slice(i ? 4 : 2, -2)); br.push(...w.br.slice(i ? 2 : 1, -1)); }

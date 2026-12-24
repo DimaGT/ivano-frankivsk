@@ -1,4 +1,6 @@
 // Справжні вивіски міста: один інстансований меш + атлас тексту, що домальовується клітинами 125 м навколо гравця.
+import { NAME, logo } from '../ui/brand';
+logo('white');
 import * as THREE from 'three';
 import { patch } from '../scene/shared';
 type S = [number, number, number, number, number, number, string, number, number]; // x, z, кут, y, ширина, висота, текст, стиль, двобічна
@@ -19,7 +21,7 @@ export class Signs {
   }
   private load(c: Cell) {
     const k = this.k, g = this.cv, uv = new Map<string, number[]>(), rows: number[] = []; let x = 1e9, H = this.rows * ROW; const flush = () => { if (!rows.length) return; const w = W * k, h = ROW * k, d = g.getImageData(0, 0, w, h).data, o = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) o[(h - 1 - j) * w + i] = d[(j * w + i) * 4]; const t = new THREE.DataTexture(o, w, h, THREE.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; this.r.copyTextureToTexture(t, this.tex, null, new THREE.Vector2(0, rows.at(-1)! * h)); t.dispose(); };
-    const texts = [...new Set(c.list.map(s => s[6]))]; for (const t of texts) { g.font = `700 ${34 * k}px "Avenir Next","Segoe UI",Roboto,Arial,sans-serif`; const tw = Math.min(W - 8, g.measureText(t).width / k + 12); if (x + tw > W) { flush(); if (!this.free.length) { this.free.push(...rows); return false; } rows.push(this.free.pop()!); x = 0; g.fillStyle = '#000'; g.fillRect(0, 0, W * k, ROW * k); } g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(t, (x + 6) * k, (ROW / 2 + 1) * k); const v = rows.at(-1)! * ROW; uv.set(t, [x / W, v / H, (x + tw) / W, (v + ROW) / H, tw]); x += tw + 2; }
+    const texts = [...new Set(c.list.map(s => s[6]))]; for (const t of texts) { g.font = `700 ${34 * k}px "Avenir Next","Segoe UI",Roboto,Arial,sans-serif`; const br = t === NAME ? logo('white') : null, tw = br ? Math.min(W - 8, (ROW - 6) * br.naturalWidth / br.naturalHeight + 12) : Math.min(W - 8, g.measureText(t).width / k + 12); if (x + tw > W) { flush(); if (!this.free.length) { this.free.push(...rows); return false; } rows.push(this.free.pop()!); x = 0; g.fillStyle = '#000'; g.fillRect(0, 0, W * k, ROW * k); } g.fillStyle = '#fff'; g.textBaseline = 'middle'; if (br) g.drawImage(br, (x + 6) * k, 3 * k, (tw - 12) * k, (ROW - 6) * k); else g.fillText(t, (x + 6) * k, (ROW / 2 + 1) * k); const v = rows.at(-1)! * ROW; uv.set(t, [x / W, v / H, (x + tw) / W, (v + ROW) / H, tw]); x += tw + 2; }
     flush(); c.rows = rows; c.uv = uv; return true;
   }
   update(x: number, z: number) {

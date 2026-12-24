@@ -16,7 +16,7 @@ function label(t) {
 }
 /** ctx: center, inBounds, inBuilding, roadGap, bg, skip(x,z,name) */
 export function placeSigns(poi, x) {
-  const out = [], seen = new Map(), list = []; let far = 0, full = 0;
+  const out = [], hair = [], seen = new Map(), list = []; let far = 0, full = 0;
   for (const e of poi) { const t = e.tags || {}; if (!(t.shop && t.shop !== 'vacant' || AMEN.test(t.amenity || '') || t.office || t.craft || t.healthcare || /^(hotel|hostel|museum|gallery|guest_house)$/.test(t.tourism || '') || /^(fitness_centre|sports_centre|dance)$/.test(t.leisure || ''))) continue; const n = label(t); if (n.length < 2) continue; const [X, Z] = x.center(e); if (!x.inBounds(X, Z) || x.skip(X, Z, t.name || t.brand || '')) continue; const k = n.toLowerCase(); if (seen.get(k)?.some(q => Math.hypot(q[0] - X, q[1] - Z) < 28)) continue; (seen.get(k) || seen.set(k, []).get(k)).push([X, Z]); list.push({ e, t, n, X, Z, p: PRIO[t.shop || t.amenity] || (t.name ? 4 : 2) }); }
   list.sort((a, b) => b.p - a.p);
   for (const { e, t, n, X, Z } of list) {
@@ -27,8 +27,8 @@ export function placeSigns(poi, x) {
       const occ = g.occ ||= []; let at = null; for (let k = 0; k < 24 && at === null; k++) { const p = Math.max(w / 2 + .1, Math.min(L - w / 2 - .1, q.tt + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .9)); if (!occ.some(o => Math.abs(o[0] - p) < (o[1] + w) / 2 + .25)) at = p; } if (at === null) continue;
       const px = g.x0 + ux * at, pz = g.z0 + uz * at; if (x.inBuilding(px + uz * .8, pz - ux * .8)) continue; occ.push([at, w]); (b.se ||= new Set()).add(g.i);
       const gr = GROUP(t), hs = [...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), br = BR.find(q => q[0].test(n)), st = KEYS.indexOf(br ? br[1] : STY[gr][hs % STY[gr].length]), y = Math.max(2.02, Math.min(b.h - h - .08, fh - h - .1)), a = Math.atan2(uz, -ux); // вісь тексту зліва направо, якщо дивитись знадвору
-      out.push([px + uz * .1, pz - ux * .1, a, y + h / 2, w, h, hs % 5 < 2 && n.length < 15 ? n.toUpperCase() : n, st, 0]); if (gr === 'ph') { const s = at + w / 2 + .3 < L ? at + w / 2 + .3 : at - w / 2 - .3; out.push([g.x0 + ux * s + uz * .5, g.z0 + uz * s - ux * .5, a + Math.PI / 2, y + .45, .74, .74, '✚', KEYS.indexOf('neonG'), 1]); } ok = true; break;
+      out.push([px + uz * .1, pz - ux * .1, a, y + h / 2, w, h, hs % 5 < 2 && n.length < 15 ? n.toUpperCase() : n, st, 0]); if (t.shop === 'hairdresser') hair.push([+(px + uz * 3).toFixed(1), +(pz - ux * 3).toFixed(1)]); if (gr === 'ph') { const s = at + w / 2 + .3 < L ? at + w / 2 + .3 : at - w / 2 - .3; out.push([g.x0 + ux * s + uz * .5, g.z0 + uz * s - ux * .5, a + Math.PI / 2, y + .45, .74, .74, '✚', KEYS.indexOf('neonG'), 1]); } ok = true; break;
     } if (!ok) full++;
   }
-  console.log({ закладів: list.length, вивісок: out.length, без_будинку: far, не_вмістились: full }); return { pal, s: out };
+  console.log({ закладів: list.length, вивісок: out.length, без_будинку: far, не_вмістились: full }); return { pal, s: out, hair };
 }

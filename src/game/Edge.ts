@@ -76,7 +76,7 @@ export class Edge {
   }
   /** раз на кілька кадрів: які пости поруч */
   update(x: number, z: number) {
-    if (this.k++ % 15) return; const E = this.index.exits; this.city.extraSegs.length = 0;
+    if (this.k++ % 15) return; U.uEdge.value.z = this.index.max[0]; const E = this.index.exits; this.city.extraSegs.length = 0;
     for (let i = 0; i < E.length; i++) { const d = Math.hypot(E[i][0] - x, E[i][1] - z); let p = this.posts.get(i); if (d < 430 && !p) { p = this.build(i); this.posts.set(i, p); this.root.add(p.mesh); } else if (d > 520 && p) { this.root.remove(p.mesh); p.mesh.geometry.dispose(); this.posts.delete(i); } if (p && d < 90) this.city.extraSegs.push(...p.segs); }
   }
   /** сніг зійшов: поле розмокло */ mud = false;
@@ -87,7 +87,7 @@ export class Edge {
     if (d < DEEP && (!main || exit) || d < 5) for (const [q, ax, s] of [[p.x - a[0], 'vx', -1], [b[0] - p.x, 'vx', 1], [p.z - a[1], 'vz', -1], [b[1] - p.z, 'vz', 1]] as [number, 'vx' | 'vz', number][]) {
       if (q >= DEEP) continue; const o = p[ax] * s, lim = main && !exit ? Math.max(0, q - 2) : Math.max(0, q - 12) * .22 + (q > 6 ? .3 : 0); if (o > lim) { p[ax] = (lim + (o - lim) * Math.exp(-dt * 2.6)) * s; held = true; }
     }
-    if (held && playing) { if (this.warned < 1) { this.warned = 1; this.say(this.mud ? 'Розмокле поле. Далі не проїхати, повертай до міста' : 'Глибокий сніг. Далі не проїхати, повертай до міста'); } this.stuck = p.speed < .7 && (p.throttle > .3) ? this.stuck + dt : Math.max(0, this.stuck - dt * 2); if (this.stuck > 5) { this.stuck = 0; this.pull(); } } else if (d > 100) this.warned = 0;
+    if (held && playing) { if (this.warned < 1) { this.warned = 1; this.say(this.mud ? U.uGr.value > .5 ? 'Високі трави й рів. Далі не проїхати, повертай до міста' : 'Розмокле поле. Далі не проїхати, повертай до міста' : 'Глибокий сніг. Далі не проїхати, повертай до міста'); } this.stuck = p.speed < .7 && (p.throttle > .3) ? this.stuck + dt : Math.max(0, this.stuck - dt * 2); if (this.stuck > 5) { this.stuck = 0; this.pull(); } } else if (d > 100) this.warned = 0;
     if (!playing) return; for (const q of this.posts.values()) { // черговий
       const D = Math.hypot(q.stop[0] - p.x, q.stop[1] - p.z); if (D > 75) continue; const out = Math.cos(p.heading - q.e[2]); if (D < 17 && p.speed < 7 && this.saidT < 0) { this.saidT = 14; const L = q.e[4] ? SAY : SMALL, i = Math.random() * L.length | 0; this.speak(q.e[4] ? 'Черговий' : 'Дорожник', L[i].replace('%', whither(q.e[2]))); }
       // чистий розворот: заїхав носом назовні, вийшов боком назад і нічого не зачепив

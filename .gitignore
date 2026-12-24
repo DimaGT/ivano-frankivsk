@@ -2,3 +2,9 @@ node_modules
 dist
 data/raw.json
 .DS_Store
+
+# ключі сервісів
+.*_key
+
+# база онлайну: ніки й прогрес гравців
+server/data.db*

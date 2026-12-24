@@ -1,5 +1,5 @@
 {
-  "name": "if-drift",
+  "name": "caliber-airlines",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "server": "node server/server.mjs",
+    "online": "VITE_API_URL=same npm run build && STATIC=dist node server/server.mjs",
     "map:download": "node tools/download.mjs",
     "map:terrain": "node tools/terrain.mjs",
     "sound:build": "node tools/sound.mjs",
-    "map:build": "node tools/preprocess.mjs"
+    "map:build": "node tools/preprocess.mjs && node tools/stops.mjs && node tools/dups.mjs && node tools/carfix.mjs && node tools/yards.mjs && node tools/plots.mjs && node tools/places2.mjs && node tools/places3.mjs && node tools/places4.mjs && node tools/places5.mjs && node tools/places6.mjs"
   },
   "dependencies": {
     "earcut": "^3.3.0",
