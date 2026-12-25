@@ -17,6 +17,7 @@ export class Siren {
 }
 /** чуже авто: запис двигуна, вереск шин, постріли */
 export class Rival {
+  /** інша машина — інший двигун */ swap(b: AudioBuffer) { const s = this.c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(this.eg); s.start(); this.e.stop(); this.e.disconnect(); this.e = s; }
   private e: AudioBufferSourceNode; private eg: GainNode; private s: GainNode; private p: StereoPannerNode | null; private f: BiquadFilterNode;
   constructor(private c: AudioContext, out: AudioNode, echo: AudioNode, eng: AudioBuffer, noise: AudioBuffer, private pops: AudioBuffer[]) {
     const mix = this.f = c.createBiquadFilter(), send = c.createGain(); mix.type = 'lowpass'; mix.frequency.value = 6000; send.gain.value = .3; this.p = panner(c); if (this.p) mix.connect(this.p).connect(out); else mix.connect(out); mix.connect(send).connect(echo); const src = (b: AudioBuffer) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); s.start(); return [s, g] as const; };

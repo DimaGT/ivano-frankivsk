@@ -14,7 +14,7 @@ export class Bass {
   constructor(private game: Game, private people: People, private scare: (x: number, z: number) => void) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.18, 'rgba(255,190,90,.9)'); r.addColorStop(1, 'rgba(255,120,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c);
     for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: 0xff9a2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.visible = false; s.scale.setScalar(.85); s.layers.set(1); game.d.scene.add(s); this.s.push(s); }
-    this.win(!!prefs.win, false); game.mods.push({ step: dt => this.step(dt), render: (dt, on) => this.render(dt, on), key: c => { if (c !== 'Comma') return false; this.win(!prefs.win); return true; }, reset: () => { this.near = []; this.long = 0; } });
+    this.win(!!prefs.win, false); game.mods.push({ step: dt => this.step(dt), render: (dt, on) => this.render(dt, on), key: c => { if (c !== 'Comma') return false; if (game.away) { game.d.hud.toast('Вікна опускають із салону'); return true; } this.win(!prefs.win); return true; }, reset: () => { this.near = []; this.long = 0; } });
   }
   /** скло водія й пасажира вниз або вгору */
   win(v: boolean, say = true) { setPref('win', v ? 1 : 0); this.game.d.audio.radio.win = v; if (say) { this.game.d.hud.toast(v ? 'Вікна опущено: музику чує вся вулиця' : 'Вікна піднято'); this.game.d.audio.click(.7); this.game.stereo.redraw(); } }

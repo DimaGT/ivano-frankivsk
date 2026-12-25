@@ -4,6 +4,7 @@ import { GCOL, GMODE, Roof, type TreeKind } from '../car/Roof';
 import type { Spray, TireTrails } from '../atmosphere/TireTrails';
 import { U } from '../scene/shared';
 
+/* буксир */ import { GEAR, GEARS } from './Tow';
 export class Dress {
   roof: Roof; private tail = { x: 0, z: 0, r: .75, hit: (_s: number, vx: number, vz: number) => { const f = this.roof.fallen; if (f) { f.v.set(vx * 1.1, 1.4, vz * 1.1); f.w.y = Math.random() * 6 - 3; } return true; } }; private shakeT = 0;
   constructor(private game: Game, private spray: Spray, private trails: TireTrails) {
@@ -11,6 +12,7 @@ export class Dress {
     G.add({ t: 'Різдвяне', d: 'На їзду не впливає. Від першого сильного удару тріскає ремінь, від другого ялинка злітає.', slots: [
       { k: 'tree', t: 'На дах', once: true, items: [{ v: '', n: 'Без ялинки', price: 0 }, { v: 'net', n: 'Щойно з базару', d: 'у сітці', price: 400 }, { v: 'home', n: 'Стоїть, як удома', d: 'кулі й зірка', price: 900 }, { v: 'if', n: 'Франківська', d: 'вишиті кулі, павук, Яйце', price: 1500 }, { v: 'mand', n: 'Ящик мандаринів', price: 0, lock: 'за слалом між ящиками на Дністровській' }] },
       { k: 'gar', t: 'Гірлянда', items: [{ v: 0, n: 'Немає', price: 0 }, { v: 1, n: 'По краю даху', price: 500 }, { v: 2, n: 'Дах, вікна, спойлер', price: 1200 }, { v: 3, n: 'Затягнути все авто', price: 2200 }], more: g => { const e = document.createElement('div'); e.className = 'more'; e.append(g.choice('garCol', GCOL)); if (g.get('garCol', 0) === 3) e.append(g.hue('garHue', .55)); e.append(g.choice('garMode', GMODE)); return e; } }] },
+    { t: 'Буксир', d: 'Чіпляється до заднього бампера. На стоянці натисни F: Оля сяде, і можна їхати. У покатушках туди сідає друг. Різкий поворот — і він у заметі.', view: 'rear', slots: [{ k: 'tow', t: 'Що тягнемо', items: [{ v: '', n: 'Нічого', price: 0 }, ...GEAR.map(k => ({ v: k, n: GEARS[k].n, d: GEARS[k].d, price: GEARS[k].price }))] }] },
     { t: 'Звук', slots: [{ k: 'sub', t: 'Сабвуфер', d: 'Працює разом із магнітолою. Гучність басу є в налаштуваннях.', items: [{ v: 0, n: 'Штатний', price: 0 }, { v: 1, n: 'Короб', d: 'густіший бас', price: 1500 }, { v: 2, n: 'Два по дванадцять', d: 'деренчить номер', price: 3000 }, { v: 3, n: 'Сусіди викликали', d: 'чує весь двір', price: 5000 }] }] });
     const lights = () => R.setLights({ n: +G.val('gar'), col: G.get('garCol', 0), mode: G.get('garMode', 0), hue: G.get('garHue', .55) }); G.on('tree', v => R.setTree(v as TreeKind, !!G.save.flag('crack') && v === G.fit('tree'))); for (const k of ['gar', 'garCol', 'garMode', 'garHue']) G.on(k, lights); G.on('sub', v => { d.audio.radio.sub = +v; });
     G.onBuy = s => { if (s.k === 'tree') { game.save.flag('crack', 0); R.setTree(G.fit('tree') as TreeKind, false); } d.audio.chime(5); d.hud.toast(s.k === 'tree' ? 'Ялинку прив’язано' : 'Встановлено', 'rec'); game.coins(); };

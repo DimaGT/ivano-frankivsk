@@ -39,6 +39,7 @@ export class Explore {
   }
   /** місце на вулиці, якою ще не їздив, між r0 і r1 метрами: для таксі й доставки */
   blind(x: number, z: number, r0: number, r1: number): [number, number] | null { let b: [number, number] | null = null, n = 0; for (const [id, c] of this.cells) { if (this.bits[id >> 3] & 1 << (id & 7)) continue; const d = Math.hypot(c.s[0] - x, c.s[1] - z); if (d < r0 || d > r1) continue; if (Math.random() < 1 / ++n) b = [c.s[0], c.s[1]]; } return b; }
+  /** рядок для плитки меню */ get whole() { return `проїхано ${this.all < .01 ? (this.all * 100).toFixed(1).replace('.', ',') : Math.floor(this.all * 100)}%`; }
   /** список районів у меню */
   draw() {
     if (!this.el) return; const pc = (v: number) => v > 0 && v < .01 ? '<1' : String(Math.floor(v * 100 + 1e-6)), rows = AREAS.map(([n], i) => ({ n, i, v: this.pct(i) })).sort((a, b) => b.v - a.v); this.el.innerHTML = `<p class="whole"><b>${pc(this.all)}%</b> міста проїхано</p><ul>${rows.map(r => `<li class="l${this.level(r.i)}"><span>${r.n}</span><i><b style="width:${(r.v * 100).toFixed(1)}%"></b></i><em>${pc(r.v)}%</em>${this.game.save.flag('rep' + r.i) ? `<small>втеч: ${this.game.save.flag('rep' + r.i)}</small>` : ''}</li>`).join('')}</ul><small>25, 50 і 100% району дають наліпку на двері. Вона з’явиться в ательє. Перенесення не рахується.</small>`;

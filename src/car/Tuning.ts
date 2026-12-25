@@ -87,8 +87,11 @@ const MORE: Record<string, string> = {
 const SAME: Record<string, string> = { А: 'A', В: 'B', С: 'C', Е: 'E', І: 'I', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', Т: 'T', Х: 'X' }, THIN: Record<string, number> = { I: 34, Ї: 60, 1: 74, ' ': 40, '!': 34, '.': 34 };
 /** лише знаки, які вміє номер: великі літери, цифри, дефіс; не більше восьми */
 export const plateText = (t: string) => [...t.toUpperCase()].map(c => SAME[c] || c).filter(c => /[ABCEILR]/.test(c) || c in MORE).join('').replace(/\s+/g, ' ').trimStart().slice(0, 8);
+/** звичайний номер області: AT 1234 BK; n — будь-яке число */
+export const randPlate = (n: number) => { const L = 'ABCEHIKMOPTX', r = (k: number) => { n = (Math.imul(n ^ n >>> 15, 0x2c1b3c6d) + 0x9e3779b9 * (k + 1)) >>> 0; return n >>> 8; }; return (r(0) % 5 ? 'AT' : 'KT') + String(1000 + r(1) % 9000) + L[r(2) % 12] + L[r(3) % 12]; };
 /** номер як на фото: золотий тризуб на синьому, регіон 09, чорна рамка з написом */
-export function plateTexture(text: string, region = '09', frame = '$ TUDA SUDA MILLIONER $') {
+export function plateTexture(text: string, own = text === 'CALIBER' || !text) {
+  const region = own ? '09' : 'UA', frame = own ? '$ TUDA SUDA MILLIONER $' : 'ІВАНО-ФРАНКІВСЬК';
   const c = document.createElement('canvas'); c.width = 1040; c.height = 268; const g = c.getContext('2d')!;
   g.fillStyle = '#0a0b0d'; g.fillRect(0, 0, 1040, 268); g.strokeStyle = '#25272b'; g.lineWidth = 4; g.beginPath(); g.roundRect(7, 7, 1026, 254, 16); g.stroke(); g.fillStyle = '#e9ebea'; g.beginPath(); g.roundRect(24, 20, 992, 194, 8); g.fill();
   g.fillStyle = '#1c4fb4'; g.beginPath(); g.roundRect(28, 24, 98, 106, 6); g.fill();

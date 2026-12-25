@@ -1,9 +1,12 @@
 // «Паспорти» справжніх будівель (tools/passports.mjs): храми з їхніми банями та громадські споруди на контурах OSM.
+import { okkoShop } from './okko';
+import { bastion } from './bastion';
+import { novo, type Novo } from './novo';
 import { B, GOLD, METAL, SIGN, area, hipRoof, type P2 } from './build';
 import { Lm, type Out } from './landmarks';
 type C3 = number[];
 /** w стіни, h висота, r дах, sl ухил, tr оздоблення, d бані [f,s,радіус,висота барабана,основа,стиль,колір,вікон], n вікна [ш,в,крок,y,підвіконня…] */
-export interface Pass { /** ТЦ: портал, частка скла, точка фасаду */ pt?: [number, number, C3]; /** колонада на фасаді: колон, низ, верх, радіус, виліт */ cl?: [number, number, number, number, number]; gl?: number; fr?: [number, number]; t: 'c' | 'b' | 'm' | 'f'; /** заправка: колір світлової лінії */ gc?: C3; w: C3; h: number; r?: C3 | 0; sl?: number; tr?: C3; fl?: C3; I?: number; d?: [number, number, number, number, number, number, C3, number?][]; n?: [number, number, number, number]; pil?: [number, number]; lv?: number; fh?: number; y0?: number; m?: number; b?: [number, C3]; band?: [number, number, C3][]; po?: [number, number, number, number]; on?: number; q?: number; e?: number; av?: number; /** головний вхід: точка фасаду (u, v) і вигляд: 1 портик університету, 2 скляний перший поверх із терасою на даху */ en?: [number, number, number] }
+export interface Pass { /** ТЦ: портал, частка скла, точка фасаду */ pt?: [number, number, C3]; /** колонада на фасаді: колон, низ, верх, радіус, виліт */ cl?: [number, number, number, number, number]; gl?: number; fr?: [number, number]; t: 'c' | 'b' | 'm' | 'f' | 'n'; /** новобудова: src/map/novo.ts */ nv?: Novo; /** заправка: колір світлової лінії */ gc?: C3; w: C3; h: number; r?: C3 | 0; sl?: number; tr?: C3; fl?: C3; I?: number; d?: [number, number, number, number, number, number, C3, number?][]; n?: [number, number, number, number]; pil?: [number, number]; lv?: number; fh?: number; y0?: number; m?: number; b?: [number, C3]; band?: [number, number, C3][]; po?: [number, number, number, number]; on?: number; q?: number; e?: number; av?: number; /** головний вхід: точка фасаду (u, v) і вигляд: 1 портик університету, 2 скляний перший поверх із терасою на даху */ en?: [number, number, number] }
 const WHITE: C3 = [236, 232, 224], WARM = [1, .74, .42], NEUT = [1, .88, .68], G: C3 = [255, 190, 80];
 const isGold = (c: C3) => c[0] > 235 && c[2] < 120;
 function cross(L: Lm, u: number, v: number, y: number, s: number) { const w = .055 * s + .02; L.lbox(u, v, w, w, y - .2, y + 1.7 * s, G, WARM, .9, GOLD); L.lbox(u, v, .46 * s, w, y + 1.02 * s, y + 1.16 * s, G, WARM, .9, GOLD); }
@@ -20,7 +23,9 @@ export function dome(L: Lm, u: number, v: number, r: number, dh: number, y0: num
   cross(L, u, v, y, Math.min(1.7, .55 + r * .22)); if (r > 1.5) for (let i = 0; i < 8; i++) { const a = i * .7854; L.o.bulbs.push(...((q: P2) => [q[0], y0 + dh + .35, q[1]])(L.P(u + Math.cos(a) * r * 1.12, v + Math.sin(a) * r * 1.12)), 1); }
 }
 export function passport(w: B, p: P2[], f: number[], o: Out, s: Pass) {
-  const L = new Lm(w, o, f[0], f[1], f[2]), tr = s.tr || WHITE, fl = s.fl || NEUT, I = s.I ?? .55; let U = 0, V = 0; for (const q of p) { const [u, v] = L.U(q); U = Math.max(U, Math.abs(u)); V = Math.max(V, Math.abs(v)); }
+  const L = new Lm(w, o, f[0], f[1], f[2]), tr = s.tr || WHITE, fl = s.fl || NEUT, I = s.I ?? .55; if (!s.nv && !(s.h === 7 && s.w[0] === 158)) { L.dim = s.t === 'c' ? .7 : .36; L.low = s.t === 'c' ? .03 : .085; } let U = 0, V = 0; for (const q of p) { const [u, v] = L.U(q); U = Math.max(U, Math.abs(u)); V = Math.max(V, Math.abs(v)); }
+  if (s.h === 7 && s.w[0] === 158 && s.w[1] === 84) return bastion(L);
+  if (s.nv) return novo(L, p, s.nv);
   if (s.t === 'c') {
     const n = s.n || [1.1, 3, 3.4, 1.8]; L.ring(p, { y0: 0, y1: s.h, col: s.w, flood: fl, I, fall: .03, step: n[2], floors: [{ y: n[3], h: Math.min(n[1], s.h - n[3] - .9), w: n[0], mx: 2, my: -1, on: 0, col: tr }], capCol: s.r ? null : undefined, eave: [.5, .32, tr], pil: s.pil && { w: s.pil[0], o: s.pil[1], col: tr } }); L.band(p, 0, .7, .1, s.b?.[1] || [120, 112, 104], fl, I);
     if (s.r) hipRoof(w, p, s.h, s.sl ?? .7, s.m ?? 6.5, s.r, .4);
@@ -33,6 +38,7 @@ export function passport(w: B, p: P2[], f: number[], o: Out, s: Pass) {
     for (const [a, b, r, dh, y0, st, c, win] of s.d || []) dome(L, a * U, b * V, r, dh, y0, st, c, s.w, tr, win ?? 8, I + .15); L.glow(0, 0, Math.max(U, V) + 16, [.62, .46, .27]); return;
   }
   if (s.t === 'f') { // магазин заправки: скло до навісу, фриз кольору мережі зі світловою лінією
+    if (s.gc && s.gc[1] === .95 && s.gc[0] === .1) { let x = 0, z = 0; for (const q of p) { x += q[0] / p.length; z += q[1] / p.length; } okkoShop(L, p, 4.6, p.length > 9 && Math.hypot((x % 500 + 500) % 500 - 333.5, (z % 500 + 500) % 500 - 277) < 8); return; }
     const G2 = s.gc || [1, 1, 1], y1 = s.h, y0 = y1 - 1.1; L.ring(p, { y0: 0, y1, col: s.w, flood: fl, I: .5, fall: .02, step: 3, floors: [], capCol: undefined }); L.band(p, 0, .35, .06, [70, 72, 76], fl, I); L.band(p, y0, y1 + .12, .28, tr, fl, .7);
     p.forEach((b, i) => { const a = p[(i + p.length - 1) % p.length], T = Math.hypot(b[0] - a[0], b[1] - a[1]); if (T < 1.6) return; const nx = (b[1] - a[1]) / T, nz = -(b[0] - a[0]) / T, d = nx * L.c + nz * L.s, A = Lm.at(a, b, 0, .3), Q = Lm.at(a, b, T, .3); L.quad([[A[0], y0 + .06, A[1]], [Q[0], y0 + .06, Q[1]], [Q[0], y0 + .2, Q[1]], [A[0], y0 + .2, A[1]]], [nx, 0, nz], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 0], SIGN, 59, [T, ...G2]);
       if (d > .3) { const n = Math.max(1, Math.round((T - .5) / 2.4)), w = (T - .5) / n; for (let k = 0; k < n; k++) L.win(a, b, .25 + (k + .5) * w, .38, w - .1, y0 - .5, 1, k === (n >> 1) ? 1 : 2, 2, [52, 54, 58], .07); if (T > 5) { const o = Lm.at(a, b, T / 2, 3); L.o.glows.push(o[0], o[1], 9 + T * .4, .62, .62, .58, 0); } } else if (T > 4.5) for (let t = 2.2; t < T - 1.4; t += 4.6) L.win(a, b, t, 1.5, 1.6, 1.1, 2, 1, 1, [70, 72, 78], .06); });

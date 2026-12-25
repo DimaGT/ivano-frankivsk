@@ -1,21 +1,23 @@
 // Місцеві дрифтери: самі катаються містом боком, поодинці або парою. Блимни фарами — і поведуть за собою; їдеш поруч боком — «парний занос» і гроші за кожну секунду.
 import type { Game } from './Game';
 import type { Actor, Kind } from './Fleet';
+import type { Look } from '../car/Rig';
+import { VEH } from '../car/Retro';
 import type { Man } from '../map/People';
 import type { Mark } from '../ui/Quests';
 import { line, gap, type Line, type Style } from './Duel';
 import { pathAt, type Path } from './Nav';
 import { sees } from './Driver';
 
-interface Who { n: string; kind: Kind; col: number; neon: number; s: Style; hi: string; bye: string }
+interface Who { n: string; kind: Kind; look?: Look; col: number; neon: number; s: Style; hi: string; bye: string }
 const S = (v: number, g: number, a: number, sway: number, smoke: number): Style => ({ v, g, a, sway, side: .4, smoke, gap: 4, lag: .22 });
 const CREW: Who[] = [
   { n: 'Назар', kind: 'sport', col: 0x15171b, neon: 0x2f7bff, s: S(14.5, 6.6, .66, .55, .9), hi: 'Бачу тебе! Тримайся за мною.', bye: 'Файно їдеш. Ще здибаємось!' },
-  { n: 'Віка', kind: 'hatch', col: 0xe9ecef, neon: 0xff4fa0, s: S(13.5, 6.4, .58, .5, .6), hi: 'О, компанія! Їдь за мною, тут гарні повороти.', bye: 'Було супер. Я на каву!' },
-  { n: 'Богдан', kind: 'sedan', col: 0x8a1c22, neon: 0, s: S(13, 6, .6, .6, .8), hi: 'Давай за мною, покажу дугу.', bye: 'Все, гуму шкода. Бувай!' },
-  { n: 'Пан Стефан', kind: 'lada', col: 0x2f5a3c, neon: 0, s: S(12, 5.8, .7, .7, 1), hi: 'Синку, тримайся! В мене гальма з характером.', bye: 'Їду, бо жінка вареники зліпила.' },
+  { n: 'Віка', kind: 'sam', look: { v: 'dev', plate: 'VIKA', hair: 0xc9a15a, top: 0x8c2f55, long: true }, col: 0xe9ecef, neon: 0xff4fa0, s: S(13.5, 6.4, .58, .5, .6), hi: 'О, компанія! Їдь за мною, тут гарні повороти.', bye: 'Було супер. Я на каву!' },
+  { n: 'Богдан', kind: 'lada', look: { v: 'kop', disc: 2, plate: 'BOHDAN', hair: 0x1c1512, top: 0x22262e }, col: 0x8a1c22, neon: 0, s: S(13, 6, .6, .6, .8), hi: 'Давай за мною, покажу дугу.', bye: 'Все, гуму шкода. Бувай!' },
+  { n: 'Пан Стефан', kind: 'lada', look: { v: 'zhyg', plate: 'STEFAN', hair: 0xb8b4ac, top: 0x4b4a40 }, col: 0x2f5a3c, neon: 0, s: S(12, 5.8, .7, .7, 1), hi: 'Синку, тримайся! В мене гальма з характером.', bye: 'Їду, бо жінка вареники зліпила.' },
   { n: 'Таксист Микола', kind: 'taxi', col: 0xe8b61e, neon: 0, s: S(12.5, 5.6, .5, .35, .6), hi: 'Клієнт спізнюється, то їдемо коротшою!', bye: 'Все, приїхали. З тебе п’ять зірок.' },
-  { n: 'Ромко з Каскаду', kind: 'sam', col: 0xd9dce0, neon: 0x9b4dff, s: S(14, 6.6, .78, .7, 1), hi: 'Дев’ятка, задній привід, батькові не кажи.', bye: 'Поїхав, поки тато не прокинувся!' },
+  { n: 'Ромко з Каскаду', kind: 'sam', look: { v: 'dev', disc: 1, plate: 'KASKAD', hair: 0x2a1d16, top: 0x5a2fb0 }, col: 0xd9dce0, neon: 0x9b4dff, s: S(14, 6.6, .78, .7, 1), hi: 'Дев’ятка, задній привід, батькові не кажи.', bye: 'Поїхав, поки тато не прокинувся!' },
   { n: 'Водій 55-го', kind: 'marsh', col: 0xe3a60c, neon: 0, s: S(10, 4.4, .36, .3, .8), hi: 'Салон порожній, можна й боком!', bye: 'Далі за розкладом. Зупинка!' },
 ];
 interface Run { w: Who; a: Actor; L: Line; s: number; v: number; k: number; off: number; offV: number; lx: number; lz: number; lh: number; side: number; stop: number; /** напарник їде тим самим шляхом позаду */ tail: Run | null; bl: number; out: boolean }
@@ -31,8 +33,8 @@ export class Drifters {
   /** найближчий: для звуку двигуна й вереску шин */
   get near(): Run | null { const p = this.game.d.car.phys; let b: Run | null = null, d = 70; for (const r of this.runs) { const D = Math.hypot(r.a.x - p.x, r.a.z - p.z); if (D < d) { d = D; b = r; } } return b; }
   private loud = false; private sound() {
-    const r = this.near, A = this.game.d.audio, c = this.game.d.follow.cam; if (!r) { if (this.loud) { this.loud = false; A.rival(0, 0, .3, 0); } return; } this.loud = true; const dx = r.a.x - c.position.x, dz = r.a.z - c.position.z, D = Math.hypot(dx, dz) || 1, e = c.matrixWorld.elements;
-    A.rival(.85 / (1 + (D / 15) ** 1.5), (dx * e[0] + dz * e[2]) / D * .7, .3 + .5 * r.v / 14 + .12 * Math.abs(r.bl), r.a.slide * .8);
+    const u = this.game.duel, a = u.on && u.a ? u.a : this.near?.a, A = this.game.d.audio, c = this.game.d.follow.cam; if (!a) { if (this.loud) { this.loud = false; A.rival(0, 0, .3, 0); } return; } this.loud = true; const dx = a.x - c.position.x, dz = a.z - c.position.z, D = Math.hypot(dx, dz) || 1, e = c.matrixWorld.elements, V = Math.hypot(a.vx, a.vz);
+    A.rival(.85 / (1 + (D / 15) ** 1.5), (dx * e[0] + dz * e[2]) / D * .7, .3 + .5 * V / 14 + .18 * a.slide, a.slide * .8, VEH[a.look?.v || '']?.snd?.kin || ''); /* постріли на перекладках */ if (a.slide > .45 && D < 45 && Math.random() < .012) A.rivalPop(.6 / (1 + D / 15));
   }
   clear() { for (const r of this.runs) this.game.fleet.remove(r.a); this.runs = []; this.lead = null; this.hello = 0; this.wait = Math.max(this.wait, 25); this.pair(0); this.game.tip('drf', ''); if (this.mark.on) { this.mark.on = false; this.game.sync(); } }
   private pair(v: number) { if (v) { this.game.score.pair = v; this.mine = true; } else if (this.mine) { this.game.score.pair = 0; this.mine = false; } }
@@ -43,7 +45,7 @@ export class Drifters {
       let m = 1e9; for (let s = 40; s < Math.min(w.len, 600); s += 12) { const q = pathAt(w, s); m = Math.min(m, Math.hypot(q[0] - px, q[1] - pz)); if (nav.width(q[0], q[1]) < 5.6) { m += 25; break; } } if (m < bq) { bq = m; best = w; } }
     return best;
   }
-  private make(w: Who, L: Line, s: number): Run { const q = pathAt(L.p, s), h = at(L.h, s), a = this.game.fleet.add(w.kind, w.col, q[0], q[1], h, { solid: 2, neon: w.neon }); return { w, a, L, s, v: 7, k: 0, off: 0, offV: 0, lx: a.x, lz: a.z, lh: h, side: 0, stop: 0, tail: null, bl: 0, out: false }; }
+  private make(w: Who, L: Line, s: number): Run { const q = pathAt(L.p, s), h = at(L.h, s), a = this.game.fleet.add(w.kind, w.col, q[0], q[1], h, { solid: 2, neon: w.neon, look: w.look }); return { w, a, L, s, v: 7, k: 0, off: 0, offV: 0, lx: a.x, lz: a.z, lh: h, side: 0, stop: 0, tail: null, bl: 0, out: false }; }
   /** випустити на вулиці; id — для перевірок */
   go(id = -1) {
     const w = this.route(); if (!w) return false; const l = CREW.filter(c => c.n !== this.last), c = CREW[id] || l[Math.random() * l.length | 0]; this.last = c.n; const r = this.make(c, line(w, c.s), 12); this.runs.push(r);
@@ -79,10 +81,15 @@ export class Drifters {
     let vt = at(L.v, r.s) * (r.out || end ? 0 : 1), calm = 0, veer = 0; const look = 7 + r.v * 1.5;
     /* хто попереду: свої, трафік, гравець — пригальмувати, вирівняти авто й узяти вбік */ const see = (x: number, z: number, vx: number, vz: number, wide: number) => { const X = x - a.x, Z = z - a.z; if (Math.abs(X) > 40 || Math.abs(Z) > 40) return; const f = X * s + Z * c, e = X * c - Z * s, u = vx * s + vz * c; if (f > .5 && f < look + (u < 0 ? 12 : 0) && Math.abs(e) < wide) { calm = 1; veer = e > 0 ? -1 : 1; if (u < -1) { if (f < 16) vt = Math.min(vt, 5); } else vt = Math.min(vt, Math.max(0, u + (f - 5.5) * .8)); } };
     if (this.f % 2 === 0 || r.v < 3) { for (const b of this.traffic()) see(b.x, b.z, b.vx, b.vz, 2.3); for (const b of g.fleet.list) if (b !== a && b.show && b.solid && r.tail?.a !== b) see(b.x, b.z, b.vx, b.vz, 2.1); const P = g.d.car.phys; see(P.x, P.z, P.vx, P.vz, 2.1); for (const m of this.men()) { const X = m.x - a.x, Z = m.z - a.z; if (Math.abs(X) > 24 || Math.abs(Z) > 24) continue; const f = X * s + Z * c, e = X * c - Z * s; if (f > 0 && f < 5 + r.v * 1.1 && Math.abs(e) < 1.9) { vt = Math.min(vt, f < 6 ? 0 : 3); calm = 1; } } r.stop = calm; this.hold.set(r, [vt, veer]); } else { const h = this.hold.get(r); if (h) { calm = r.stop; if (calm) vt = Math.min(vt, h[0]); veer = h[1]; } }
-    if (r === this.lead) { const G = gap(me, { x: a.x, z: a.z, h: a.h }), f = (me.x - a.x) * s + (me.z - a.z) * c; if (f < 0) vt *= G > 34 ? .3 : G > 20 ? .6 : G > 12 ? .82 : 1; } if (r.tail) { const t = r.tail, d = r.s - t.s; if (d > 20) vt *= .75; } const pr = this.runs.find(e => e.tail === r); if (pr) vt = Math.min(vt * 1.25, Math.max(0, pr.v + (pr.s - r.s - 9.5) * .9));
+    /* шлагбаум чи стіна просто на шляху: стати й перечекати */ if (this.f % 6 === 0) { const e = pathAt(L.p, Math.min(L.p.len, r.s + 1)), f = pathAt(L.p, Math.min(L.p.len, r.s + 4 + r.v * r.v / 14 + 3)), X = f[0] - e[0], Z = f[1] - e[1], l = Math.hypot(X, Z) || 1; this.shut.set(r, g.d.city.ray(e[0], e[1], X / l, Z / l, l) < l - .1); } if (this.shut.get(r)) { vt = 0; calm = 1; }
+    if (r === this.lead) { const G = gap(me, { x: a.x, z: a.z, h: a.h }), f = (me.x - a.x) * s + (me.z - a.z) * c; if (f < 0) vt *= 1 - .7 * Math.max(0, Math.min(1, (G - 9) / 26)); } if (r.tail) { const t = r.tail, d = r.s - t.s; if (d > 20) vt *= .75; } const pr = this.runs.find(e => e.tail === r); if (pr) vt = Math.min(vt * 1.25, Math.max(0, pr.v + (pr.s - r.s - 9.5) * .9));
     r.v += Math.max(-8 * dt, Math.min(4 * dt, vt - r.v)); r.v = Math.max(0, r.v); r.s = Math.min(L.p.len, r.s + r.v * dt); r.k += ((calm ? .15 : 1) - r.k) * Math.min(1, dt * (calm ? 4 : 1.2)); r.side += (veer * 1.5 * calm - r.side) * Math.min(1, dt * 1.6);
-    const q = pathAt(L.p, r.s), h = at(L.h, r.s), lane = -1.1 * Math.min(1, r.s / 30), o = at(L.o, r.s) * r.k + r.off + r.side + lane; r.bl += (at(L.b, r.s) * Math.min(1, r.v / 7) * r.k - r.bl) * Math.min(1, dt * 7); a.x = q[0] + Math.cos(h) * o; a.z = q[1] - Math.sin(h) * o; a.h = h + r.bl; a.vx = Math.sin(h) * r.v; a.vz = Math.cos(h) * r.v; a.y = g.d.city.deck(a.x, a.z)?.y || 0;
+    const q = pathAt(L.p, r.s), h = at(L.h, r.s), lane = -1.1 * Math.min(1, r.s / 30), W = this.walls(r, h), need = 1.1 + 1.7 * Math.abs(Math.sin(r.bl)), lo = need - W[0], hi = W[1] - need, o0 = at(L.o, r.s) * r.k + r.off + r.side + lane, o = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, o0)); r.bl += (at(L.b, r.s) * Math.min(1, r.v / 7) * r.k * Math.min(1, Math.max(.1, (W[0] + W[1] - 2.4) / 3.4)) - r.bl) * Math.min(1, dt * 7); a.x = q[0] + Math.cos(h) * o; a.z = q[1] - Math.sin(h) * o; a.h = h + r.bl; a.vx = Math.sin(h) * r.v; a.vz = Math.cos(h) * r.v; a.y += ((g.d.city.deck(a.x, a.z)?.y || 0) - a.y) * .35;
     a.slide = Math.min(1, Math.abs(r.bl) * 1.7) * r.w.s.smoke * Math.min(1, r.v / 7); a.roll = -r.bl * .03; a.brake = vt < r.v - .6 ? 1 : 0; r.lx = a.x; r.lz = a.z; r.lh = h;
   }
   private hold = new Map<Run, [number, number]>();
+  /** скільки вільного місця праворуч і ліворуч від осі вулиці: повз будинок авто проходить рівніше, а не крізь ріг */
+  private shut = new WeakMap<Run, boolean>(); private side = new WeakMap<Run, [number, number]>(); private walls(r: Run, h: number): [number, number] {
+    let w = this.side.get(r); if (!w) this.side.set(r, w = [6, 6]); if (this.f % 3) return w; const C = this.game.d.city, c = Math.cos(h), s = Math.sin(h); let a = 6, b = 6; for (const d of [-2, .5, 3, 6]) { const q = pathAt(r.L.p, Math.max(0, Math.min(r.L.p.len, r.s + d))); a = Math.min(a, C.ray(q[0], q[1], -c, s, 6)); b = Math.min(b, C.ray(q[0], q[1], c, -s, 6)); } w[0] += (a - w[0]) * (a < w[0] ? .5 : .12); w[1] += (b - w[1]) * (b < w[1] ? .5 : .12); return w;
+  }
 }

@@ -33,6 +33,7 @@ export class Races {
   /** авто з тюнінгом, що міняє їзду: рекорди йдуть окремо */ tuned: () => boolean = () => false; private key(id: string, p: DriftPhysics) { return this.tuned() && p.assist ? id + '~' : id; } /** рекорд тим самим класом авто */ best(id: string, tuned = this.tuned()) { return this.save.d.races[tuned ? id + '~' : id]; }
   medal(id: string) { const R = this.save.d.races; return Math.max(R[id]?.m || 0, R[id + '~']?.m || 0); }
   rule(r: Race) { return KINDS[r.kind]; }
+  /** чи можна почати одразу: якщо гравець уже кудись їде, гра спершу питає */ gate: (r: Race) => boolean = () => true;
   begin(r: Race, p: DriftPhysics) {
     r = this.at(r, p.assist);
     this.score.reset(true); this.run = { race: r, s: 0, t: 0, base: this.score.total, go: false, off: 0, far: 0, v: 0, said: 0, ghost: [], gt: 0 }; this.lock = r.id; this.g = 1; this.score.gain = 0; this.score.wallOnly = r.kind === 'wall';
@@ -43,7 +44,7 @@ export class Races {
   /** найближчий заїзд: спершу ті, де ще немає медалі */
   nearest(x: number, z: number, skip = '') { let b: Race | null = null, bd = 1e9; for (const r of this.list) { if (r.id === skip) continue; const d = Math.hypot(r.path.p[0] - x, r.path.p[1] - z) + (this.medal(r.id) ? 2500 : 0) + (r.kind === 'track' ? 0 : 900); if (d < bd) { bd = d; b = r; } } return b; }
   step(dt: number, p: DriftPhysics) {
-    const r = this.run; if (!r) { let on = ''; for (const q of this.list) { const d = Math.hypot(q.path.p[0] - p.x, q.path.p[1] - p.z); if (d < 13) on = q.id; if (d < 6.5 && this.lock !== q.id) { this.begin(q, p); return; } } if (!on) this.lock = ''; return; }
+    const r = this.run; if (!r) { let on = ''; for (const q of this.list) { const d = Math.hypot(q.path.p[0] - p.x, q.path.p[1] - p.z); if (d < 13) on = q.id; if (d < 6.5 && this.lock !== q.id) { this.lock = q.id; if (this.gate(q)) this.begin(q, p); return; } } if (!on) this.lock = ''; return; }
     const w = r.race.path, V = p.speed; if (!r.go) { if (V > 1.5) r.go = true; else { this.score.gain = 0; return; } } r.t += dt;
     let [s, d] = project(w, p.x, p.z, Math.max(0, r.s - 4), r.s + 26 + V * .6);
     // зрізав кут чи вилетів: шукаємо себе трохи далі по трасі (у кільці — не далі половини кола)

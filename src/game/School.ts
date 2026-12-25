@@ -8,11 +8,11 @@ import type { GameHud } from '../ui/GameHud';
 import type { Controls } from '../ui/Controls';
 import { wrap } from './Nav';
 
-interface Step { n: string; /** підказка: клавіатура / телефон */ t: (k: (a: string) => string, touch: boolean) => string; goal: number }
+interface Step { n: string; /** підказка: клавіатура / телефон */ t: (k: (a: string) => string, touch: boolean, say: (a: 'gas' | 'hb') => string) => string; goal: number }
 const B = (s: string) => `<b>${s}</b>`, nm = (c: string) => c.replace(/^Key|^Digit/, '').replace('Space', 'Пробіл').replace(/^Shift.*/, 'Shift').replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→');
 const STEPS: Step[] = [
-  { n: 'Зірви зад ручником', goal: 1, t: (k, m) => `Розженись, поверни кермо й коротко смикни ${B(m ? 'РУЧНИК' : nm(k('hb')))}. Зад піде вбік — це й є початок заносу.` },
-  { n: 'Коло навколо ялинки', goal: 1, t: (k, m) => `Обʼїдь ялинку боком. ${B(m ? 'ГАЗ' : nm(k('gas')))} збільшує кут, відпустив — авто випрямляється.` },
+  { n: 'Зірви зад ручником', goal: 1, t: (k, m, y) => `Розженись, поверни кермо й коротко смикни ${B(m ? y('hb') : nm(k('hb')))}. Зад піде вбік — це й є початок заносу.` },
+  { n: 'Коло навколо ялинки', goal: 1, t: (k, m, y) => `Обʼїдь ялинку боком. ${B(m ? y('gas') : nm(k('gas')))} збільшує кут, відпустив — авто випрямляється.` },
   { n: 'Три секунди на дузі', goal: 1, t: () => 'Втримай занос три секунди. Кермо крути туди, куди летить машина, а не туди, куди дивиться капот.' },
   { n: 'Вісімка', goal: 1, t: () => 'Обʼїдь боком одну ялинку, а потім другу в інший бік. Щоб перекласти авто, на мить відпусти газ.' },
   { n: 'Коротка вулиця', goal: 1, t: () => 'Два повороти справжньою вулицею. Стрілка вгорі веде до фінішу, їдь боком.' },
@@ -37,7 +37,7 @@ export class School {
     this.city.pad = { x: this.x, z: this.z, r: PAD_R, s: i === 0 ? { mu: .46, drag: 0, kind: 2 } : { mu: .6, drag: .02, kind: 2 } }; this.plant(i === 1 ? [[0, 0]] : i === 3 ? [[0, -14], [0, 14]] : []);
     const s = i === 1 ? [13, -14, 0] : i === 3 ? [15, -16, 0] : [-6, -34, .15]; this.place(this.x + s[0], this.z + s[1], s[2]); this.draw();
   }
-  private draw(msg = '') { const s = STEPS[this.i]; this.hud.card(`<small>Школа, вправа ${this.i + 1} з 5</small><h2>${s.n}</h2><p>${s.t(a => this.ctl.key(a), this.ctl.touch)}</p><div class="prog"><i></i></div><p class="tipz">${msg}</p>`, [{ t: 'Пропустити', on: () => this.next(true), keep: true }, { t: 'Вийти', on: () => this.stop(), keep: true }], 'lesson'); }
+  private draw(msg = '') { const s = STEPS[this.i]; this.hud.card(`<small>Школа, вправа ${this.i + 1} з 5</small><h2>${s.n}</h2><p>${s.t(a => this.ctl.key(a), this.ctl.touch, a => this.ctl.say(a))}</p><div class="prog"><i></i></div><p class="tipz">${msg}</p>`, [{ t: 'Пропустити', on: () => this.next(true), keep: true }, { t: 'Вийти', on: () => this.stop(), keep: true }], 'lesson'); }
   private tip(t: string) { const e = document.querySelector('#card .tipz'); if (e) e.textContent = t; this.tipT = 5; }
   stop() { this.end(); this.quit(); }
   private end() { this.on = false; this.city.pad = null; this.plant([]); this.hud.close(); }

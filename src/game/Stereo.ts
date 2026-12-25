@@ -20,7 +20,7 @@ export class Stereo {
     if (this.game.d.car.surfs[2].kind === 2) l = r = M; /* озеро: берег далеко, сухо */ const o = this.room; o.l = l; o.r = r; o.roof = dk && !c.onDeck && dk.y > 2.6 ? 1 : 0; o.yard = !o.roof && l > 11 && r > 11 && l < 42 && r < 42 && s >= (LITE ? 2 : 5) ? 1 : 0;
   }
   private render(dt: number, on: boolean) {
-    const d = this.game.d, A = d.audio, p = d.car.phys; if (!on) return; A.room(this.room); A.radio.update(d.follow.cockpit, Math.max(Math.min(1, Math.max(0, (p.rpm - 4600) / 2400)) * p.throttle, p.drifting ? .7 : 0), this.room.roof); U.uBeat.value = A.radio.beat; if (this.t > 0 && (this.t -= dt) <= 0) this.draw();
+    const d = this.game.d, A = d.audio, p = d.car.phys; if (!on) return; A.room(this.room); { const m = this.game.away === 'foot' ? this.game.avoid.get('me') : null; A.radio.far = m ? 1 / (1 + (Math.hypot(m.x - p.x, m.z - p.z) / 11) ** 1.6) : 1; } A.radio.update(d.follow.cockpit, Math.max(Math.min(1, Math.max(0, (p.rpm - 4600) / 2400)) * p.throttle, p.drifting ? .7 : 0), this.room.roof); U.uBeat.value = A.radio.beat; if (this.t > 0 && (this.t -= dt) <= 0) this.draw();
   }
   /** рядок унизу: станція, трек, автор */
   private draw(flash = false) {

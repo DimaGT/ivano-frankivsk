@@ -55,10 +55,11 @@ export class Radio {
   /** запис кліпу: музика гравця в нього не потрапляє */
   record(v: boolean) { this.rec = v; if (this.c) this.clip.gain.value = v && this.st === OWN ? 0 : 1; }
   /** постріл із вихлопу: музика на мить поступається, щоб його було чути */ dip(v: number) { const c = this.c; if (!c || !this.playing) return; const t = c.currentTime, d = 1 - Math.min(.45, .4 * v); this.dg.gain.cancelScheduledValues(t); this.dg.gain.setTargetAtTime(d, t, .004); this.dg.gain.setTargetAtTime(1, t + .05, .09); }
+  /** відійшов від авто: музика тихшає */ far = 1;
   /** inside — у салоні; duck — наскільки зайнятий двигун 0–1; roof — під мостом */
   update(inside: boolean, duck: number, roof: number) {
-    const c = this.c; if (!c) return; const t = c.currentTime, S = (a: AudioParam, v: number, k = .12) => a.setTargetAtTime(v, t, k), dk = (1 - .42 * duck) * (1 - .92 * (this.yl += (this.yield - this.yl) * .04)), sub = this.sub;
-    S(this.body.frequency, inside ? 17000 : this.win ? 9000 : 750 + sub * 130); S(this.bodyG.gain, (inside ? .95 : this.win ? .72 : .34) * dk); S(this.bass.gain, prefs.vBass * (inside ? 1.25 : .95) * [1, 1.55, 2.2, 3][sub] * dk * (1 + .35 * roof)); if (this.harm) S(this.harm.gain, .12 + .32 * prefs.vBass * (1 + .3 * sub)); S(this.send.gain, this.rec && this.st === OWN ? 0 : (inside ? .05 : this.win ? .3 : .16) + .34 * roof);
+    const c = this.c; if (!c) return; const t = c.currentTime, S = (a: AudioParam, v: number, k = .12) => a.setTargetAtTime(v, t, k), dk = this.far * (1 - .42 * duck) * (1 - .92 * (this.yl += (this.yield - this.yl) * .04)), sub = this.sub;
+    S(this.body.frequency, inside ? 17000 : this.win ? 9000 : 750 + sub * 130); S(this.bodyG.gain, (inside ? .95 : this.win ? .72 : .34) * dk); S(this.bass.gain, prefs.vBass * (inside ? 1.25 : .95) * [1, 1.55, 2.2, 3][sub] * dk * (1 + .35 * roof)); if (this.harm) S(this.harm.gain, .12 + .32 * prefs.vBass * (1 + .3 * sub)); S(this.send.gain, this.rec && this.st === OWN ? 0 : this.far * (inside ? .05 : this.win ? .3 : .16) + .34 * roof);
     if (!this.playing) { this.beat *= .9; return; } if (this.track?.song) this.beat = this.seq?.beat || 0; else { this.low.getFloatTimeDomainData(this.bins); let e = 0; for (let i = 0; i < 1024; i += 4) e += this.bins[i] ** 2; e = Math.sqrt(e / 256); /* обвідна спадає швидше за бас: новий удар видно й у суцільному 808 */ const on = e > this.avg * 1.22 && e > .03 && t - this.hit > .21; if (on) this.hit = t; this.beat = on ? 1 : this.beat * .9; this.avg = e > this.avg ? this.avg + (e - this.avg) * .5 : this.avg * .975 + e * .025; }
   }
 }

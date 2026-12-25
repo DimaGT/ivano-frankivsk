@@ -1,6 +1,7 @@
 // Визначні місця Івано-Франківська, змодельовані за фотографіями (Wikimedia Commons) на справжніх контурах OSM.
 // Локальна система кожної будівлі: u — уздовж найдовшої стіни, v — упоперек, y — вгору (метри).
 import * as Q from './places2';
+import { parus } from './parus';
 import * as R from './places3';
 import * as T from './places4'; import * as V from './places5'; import * as X from './places6';
 import { B, cap, off, strip, ROOF, GOLD, METAL, SIGN, FLAT, CLOCK, RAIL, type P2 } from './build';
@@ -22,7 +23,19 @@ export class Lm {
   poly = (l: number[][]) => l.map(([u, v]) => this.P(u, v));
   /** прямокутник, орієнтований як контури будівель */
   rect = (u0: number, u1: number, v0: number, v1: number) => this.poly([[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
-  quad(p: number[][], n: number[], uv: number[][], col: C3, kind: number, seed: number, b: number[] = [0, 0, 0, 0]) { this.w.quad(p, n, uv, col, kind, seed, b); }
+  /** звичайний будинок, а не пам'ятка: прожекторів нема, лише світло вулиці, що гасне догори. dim — частка підсвітки, low — найменше згасання на метр */ dim = 1; low = 0;
+  /** поверхні за площинами: коли дві різні лягли точнісінько одна на одну, відеокарта не знає, яку показати, і вони мерехтять */ private flat = new Map<string, number[]>();
+  /** на скільки метрів винести поверхню назовні, щоб вона не збіглася з тими, що вже стоять */
+  private lift(p: number[][], n: number[], col: C3, kind: number, seed: number) {
+    /* справжня нормаль — з діагоналей: у скатів задана лише приблизно */ const e0 = p[2][0] - p[0][0], e1 = p[2][1] - p[0][1], e2 = p[2][2] - p[0][2], g0 = p[3][0] - p[1][0], g1 = p[3][1] - p[1][1], g2 = p[3][2] - p[1][2]; let a = e1 * g2 - e2 * g1, h = e2 * g0 - e0 * g2, c = e0 * g1 - e1 * g0; const m = (Math.hypot(a, h, c) || 1) * (a * n[0] + h * n[1] + c * n[2] < 0 ? -1 : 1); a /= m; h /= m; c /= m; const lie = Math.abs(h) > .7, e = Math.hypot(a, c) || 1, look = col[0] * 65536 + col[1] * 256 + col[2] + kind * 1e8 + Math.round(seed * 20) * 1e10; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const q of p) { const u = lie ? q[0] * this.c + q[2] * this.s : ((q[0] - this.cx) * c - (q[2] - this.cz) * a) / e, v = lie ? q[2] * this.c - q[0] * this.s : q[1]; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    /* відстані — від середини будинку, порівнюємо в центрі нової поверхні: стіни в контурі бувають повернуті на частку градуса */ const x = (p[0][0] + p[2][0]) / 2 - this.cx, y = (p[0][1] + p[2][1]) / 2, z = (p[0][2] + p[2][2]) / 2 - this.cz, d = x * a + y * h + z * c, T = lie && e < .05 ? 0 : Math.round(Math.atan2(c, a) * 19), H = Math.round(h * 12) * 1000, E = .02; let up = 0;
+    for (let t = 0; t < 7; t++) { const k = Math.floor((d + up) * 5); let hit = false; for (let m = -1; m < 2 && !hit; m++) for (let j = k - 1; j < k + 2 && !hit; j++) { const l = this.flat.get((H + (T + m + 120) % 120) + '_' + j); if (l) for (let i = 0; i < l.length; i += 9) if (l[i + 5] !== look && l[i + 1] < u1 - E && l[i + 2] > u0 + E && l[i + 3] < v1 - E && l[i + 4] > v0 + E && l[i + 6] * a + l[i + 7] * h + l[i + 8] * c > .998 && Math.abs((x + a * up) * l[i + 6] + (y + h * up) * l[i + 7] + (z + c * up) * l[i + 8] - l[i]) < .007) { hit = true; break; } } if (!hit) break; up += .009; }
+    const k = (H + (T + 120) % 120) + '_' + Math.floor((d + up) * 5); let l = this.flat.get(k); if (!l) this.flat.set(k, l = []); l.push(d + up, u0, u1, v0, v1, look, a, h, c); return up;
+  }
+  quad(p: number[][], n: number[], uv: number[][], col: C3, kind: number, seed: number, b: number[] = [0, 0, 0, 0]) {
+    if (kind === FLOOD && this.dim < 1) { seed *= this.dim; if (this.dim < .6) col = [col[0] * .84, col[1] * .84, col[2] * .85]; /* штукатурка, а не білий папір */ if (b[3] >= 0) b = [b[0], b[1], b[2], Math.max(b[3], this.low)]; } const k = this.lift(p, n, col, kind, seed); if (k) { const m = k / (Math.hypot(n[0], n[1], n[2]) || 1); p = p.map(q => [q[0] + n[0] * m, q[1] + n[1] * m, q[2] + n[2] * m]); } this.w.quad(p, n, uv, col, kind, seed, b);
+  }
   wall(a: P2, b: P2, y0: number, y1: number, col: C3, fl: C3 = NEUT, I = .5, fall = .03, kind = FLOOD, seed = I, o = 0) {
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = dz / L, nz = -dx / L, A = [a[0] + nx * o, a[1] + nz * o], Q = [b[0] + nx * o, b[1] + nz * o];
     this.quad([[A[0], y0, A[1]], [Q[0], y0, Q[1]], [Q[0], y1, Q[1]], [A[0], y1, A[1]]], [nx, 0, nz], [[0, 0], [L, 0], [L, y1 - y0], [0, y1 - y0]], col, kind, seed, [...fl, fall]);
@@ -45,7 +58,7 @@ export class Lm {
   beam(a: number[], b: number[], r: number, col: C3, I = .5) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], h = Math.hypot(d[0], d[2]) || 1, L = Math.hypot(h, d[1]) || 1, s = d[0] || d[2] ? [d[2] / h, 0, -d[0] / h] : [1, 0, 0] /* стовпчик */, t = [s[1] * d[2] / L - s[2] * d[1] / L, s[2] * d[0] / L - s[0] * d[2] / L, s[0] * d[1] / L - s[1] * d[0] / L], c = (p: number[], i: number, j: number) => [0, 1, 2].map(k => p[k] + (s[k] * i + t[k] * j) * r); const K = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const [p, q] = [K[i], K[(i + 1) % 4]], n = [0, 1, 2].map(k => (s[k] * (p[0] + q[0]) + t[k] * (p[1] + q[1])) / 2); this.quad([c(a, p[0], p[1]), c(a, q[0], q[1]), c(b, q[0], q[1]), c(b, p[0], p[1])], n, [[0, 0], [.3, 0], [.3, L], [0, L]], col, FLOOD, I, [...NEUT, 0]); } }
   lathe(u: number, v: number, pr: number[][], seg: number, col: C3, fl: C3 = NEUT, I = .5, kind = FLOOD, rot = 0) {
     const [x, z] = this.P(u, v); for (let j = 0; j + 1 < pr.length; j++) { const [r0, y0] = pr[j], [r1, y1] = pr[j + 1], sl = Math.hypot(r1 - r0, y1 - y0) || 1, ny = (r0 - r1) / sl, nr = (y1 - y0) / sl;
-      for (let i = 0; i < seg; i++) { const a0 = this.a + rot + i / seg * 6.28319, a1 = this.a + rot + (i + 1) / seg * 6.28319, m = (a0 + a1) / 2, f = (a: number, r: number, y: number) => { const k = seg > 8 ? a : m; return this.w.v(x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(k) * nr, ny, Math.sin(k) * nr, col, [a * r0, y - pr[0][1], kind, kind === FLOOD ? I : .3], [...fl, .02]); }; const q = [f(a0, r0, y0), f(a1, r0, y0), f(a1, r1, y1), f(a0, r1, y1)]; this.w.tri(q[0], q[1], q[2]); this.w.tri(q[0], q[2], q[3]); } }
+      for (let i = 0; i < seg; i++) { const a0 = this.a + rot + i / seg * 6.28319, a1 = this.a + rot + (i + 1) / seg * 6.28319, m = (a0 + a1) / 2, f = (a: number, r: number, y: number) => { const k = seg > 8 ? a : m; return this.w.v(x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(k) * nr, ny, Math.sin(k) * nr, col, [a * r0, y - pr[0][1], kind, kind === FLOOD ? I * this.dim : .3], [...fl, .02]); }; const q = [f(a0, r0, y0), f(a1, r0, y0), f(a1, r1, y1), f(a0, r1, y1)]; this.w.tri(q[0], q[1], q[2]); this.w.tri(q[0], q[2], q[3]); } }
   }
   sign(a: P2, b: P2, t: number, y: number, len: number, h: number, id: number, col: C3, bg: C3 = [0, 0, 0], o = .2) {
     const p = Lm.at(a, b, t - len / 2, o), q = Lm.at(a, b, t + len / 2, o), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; this.quad([[p[0], y, p[1]], [q[0], y, q[1]], [q[0], y + h, q[1]], [p[0], y + h, p[1]]], [(b[1] - a[1]) / L, 0, -(b[0] - a[0]) / L], [[1, 0], [0, 0], [0, 1], [1, 1]], col, SIGN, id, [len, ...bg]);
@@ -60,7 +73,7 @@ export class Lm {
     }
     if (r.capCol !== null) cap(this.w, p, r.y1, [225, 230, 245], FLAT, .3); if (r.eave) this.band(p, r.y1 - r.eave[0], r.y1 + .02, r.eave[1], r.eave[2], fl, I);
   }
-  glow(u: number, v: number, R: number, c: C3) { const [x, z] = this.P(u, v); this.o.glows.push(x, z, R, c[0], c[1], c[2], 0); }
+  glow(u: number, v: number, R: number, c: C3) { const [x, z] = this.P(u, v); const k = this.dim < 1 ? .6 : 1; this.o.glows.push(x, z, R, c[0] * k, c[1] * k, c[2] * k, 0); }
   /** гірлянда/світловий контур: k<20 — теплий, 20+ — кольорові (props.ts) */
   dot(u: number, v: number, y: number, k = 0) { const [x, z] = this.P(u, v); this.o.bulbs.push(x, y, z, k); }
   flag(u: number, v: number, y: number) { const [x, z] = this.P(u, v); this.box([x, z], y, y + 3, 1, 0, .04, .04, [190, 190, 195]); for (const [k, c] of [[0, [250, 205, 20]], [1, [30, 100, 215]]] as [number, C3][]) this.wall([x + 1.9, z], [x, z], y + 1.7 + k * .6, y + 2.3 + k * .6, c, [1, 1, 1], .9, 0); }
@@ -143,16 +156,13 @@ function whiteHouse(L: Lm, p: P2[]) {
   L.ring(p, { y0: 0, y1: 4.4, col: [150, 140, 126], flood: N, I: .7, step: 3.4, floors: [{ y: .5, h: 3.2, w: 2.6, mx: 2, my: 2, on: 1, col: [70, 66, 62] }], capCol: null }); L.ring(p, { y0: 4.4, y1: 28.6, col: CR, flood: N, I: 1.0, fall: .018, step: 2.9, floors: fl, pil: { w: .32, o: .55, col: CR }, capCol: null }); L.ring(p, { y0: 28.6, y1: 32.4, col: [232, 234, 244], flood: BL, I: 1.25, fall: 0 }); L.band(p, 28.3, 28.7, .8, CR, N, 1); L.band(p, 4.2, 4.6, 1, CR, N, .9); L.band(p, 32.1, 32.6, .3, [240, 240, 250], BL, 1.3);
   L.flag(5, 0, 32.4); L.glow(0, 44, 46, [1.1, .72, .3]); L.glow(-46, -22, 40, [1, .66, .28]); L.glow(48, -22, 40, [1, .66, .28]);
 }
-function parus(L: Lm) { // ЖК «Парус»: білі тераси сходинками — силует, який видно з усього озера
-  const WH: C3 = [226, 230, 236], N = [.86, .92, 1], bar = (u0: number, u1: number, v0: number, v1: number, y: number) => { const q = L.rect(u0, u1, v0, v1); L.ring(q, { y0: y, y1: y + 3.1, col: [92, 100, 112], flood: N, I: .3, step: 3.4, floors: [{ y: y + .35, h: 2.4, w: 2.9, mx: 3, my: 1, col: [60, 66, 74] }] }); L.band(q, y + 2.85, y + 3.95, .9, WH, N, .42); };
-  for (let f = 0; f < 16; f++) { const y = f * 3.1, k = Math.max(0, f - 6); bar(-29 + k * .5, 42.4 - k * k * .62, 13.3 + k * .25, 34.6, y); if (f < 14) bar(-42 + k * .3, -20, -35 + k * k * .5, 14, y); } L.lbox(-22, 25, 5, 6, 49.6, 55, WH, N, .5); L.dot(-22, 25, 56, 21); for (let u = -30; u < 42; u += 9) L.glow(u, 40, 15, [.5, .4, .3]);
-}
 function mall(L: Lm, p: P2[], H: number, id: number, sc: C3, body: C3, stripe: C3, len: number) {
   L.ring(p, { y0: 0, y1: H, col: body, flood: [1, .95, .88], I: .5, step: 5, only: (n, l) => l > 12, floors: [{ y: .4, h: 3.8, w: 4.6, mx: 3, my: 2, on: 2, col: [50, 54, 60] }], eave: [.5, .25, stripe] }); L.band(p, 4.5, 6, .6, stripe, [1, 1, 1], 1);
   for (let j = p.length - 1, i = 0; i < p.length; j = i++) { const a = p[j], b = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue; L.sign(a, b, l / 2, 6.2, Math.min(len, l * .8), Math.min(len, l * .8) / 4.6, id, sc, [0, 0, 0], .5); const n = Math.floor(l / 14); for (let k = 0; k < n; k++) { const g = Lm.at(a, b, (k + .5) * l / n, 5); L.o.glows.push(g[0], g[1], 15, stripe[0] / 420 + .3, stripe[1] / 420 + .3, stripe[2] / 420 + .3, 0); } }
 }
+/** де справді стоять прожектори: Ратуша, готелі, театр, медуніверситет, вокзал, собор, Білий дім, «Парус», торгові центри */ const LIT = new Set([10, 11, 13, 14, 15, 17, 18, 19, 20, 22, 23, 30, 31]);
 export function buildLandmark(k: number, w: B, p: P2[], f: number[], o: Out) {
-  const L = new Lm(w, o, f[0], f[1], f[2]);
+  const L = new Lm(w, o, f[0], f[1], f[2]); if (LIT.has(k)) { L.dim = .62; L.low = .03; } else { L.dim = .27; L.low = .10; }
   switch (k) { case 10: return ratusha(L, p); case 11: return Q.hotel(L, p); case 12: return Q.podium(L, p); case 13: return theatre(L, p); case 14: return Q.palaceHotel(L, p); case 15: return med(L, p); case 16: return market(L, p); case 17: return station(L, p); case 18: return cathedral(L, p); case 19: return whiteHouse(L, p); case 20: return parus(L);
     case 21: return Q.silpo(L, p); case 24: return Q.bank(L, p); case 25: return T.mazepy5(L, p); case 26: return T.sichovykh(L, p); case 27: return T.mazepy20(L, p); case 28: return Q.profi(L, p); case 29: return Q.arsen(L, p); case 30: return Q.epic(L, p); case 31: return Q.eldorado(L, p); case 32: return R.pasazh(L, p); case 33: return R.ukrTower(L, p); case 34: return R.ukrWing(L, p); case 35: return R.mixology(L, p); case 36: return R.desyatka(L, p); case 37: return R.pavilion(L, p); case 38: return R.otpLow(L, p); case 39: return R.otpTower(L, p); case 42: return T.filarm(L, p); case 43: return V.atlantes(L, p); case 44: return X.hrush4(L, p); case 45: return X.hrush7(L, p); case 46: return X.nez17(L, p); case 47: return X.nez19(L, p); case 48: return X.mits4(L, p); case 49: return X.shev30(L, p); case 41: return T.notary(L, p); case 22: return mall(L, p, 17, W.panorama, [255, 255, 255], [120, 132, 150], [60, 110, 190], 26); case 23: return X.velmart(L, p); }
 }

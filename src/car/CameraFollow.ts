@@ -17,7 +17,7 @@ export class CameraFollow {
     if (held) this.idle = Math.min(this.idle, 0); else this.idle += dt; this.uy = Math.atan2(Math.sin(this.uy), Math.cos(this.uy)); if (prefs.stay || held) return; const p = car.phys, wait = p.drifting ? .7 : 2; if (this.idle < wait || p.speed < 2.5) return; const k = 1 - Math.exp(-dt * (p.drifting ? 4.2 : 2.1)); this.uy -= this.uy * k; this.up -= this.up * k;
   }
   /** 3 — вид від першого лиця */
-  get cockpit() { return this.mode === 3; }
+  get cockpit() { return this.mode === 3 && !this.out; } /** гравець не за кермом свого авто */ out = false;
   private look = 0; private sway = new THREE.Vector3();
   private first(car: Car, dt: number, lookBack: boolean) {
     const p = car.phys, V = p.speed, b = car.model.body; let d = V > 3 && p.u > -1 ? Math.atan2(p.vx, p.vz) - p.heading : 0; d = Math.atan2(Math.sin(d), Math.cos(d));

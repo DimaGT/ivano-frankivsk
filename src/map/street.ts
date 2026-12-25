@@ -2,6 +2,7 @@
 import { B, SIGN, METAL, RAIL, type P2 } from './build';
 import { Lm, FLOOD, type Out } from './landmarks';
 import { statue, sculpture } from './statue';
+import { okkoCanopy, okkoTotem, okkoVault, okkoMast } from './okko';
 type C3 = number[];
 export const FAR = new Set([10, 20, 21, 26, 28, 30]); // видно здалеку — у великих блоках
 const BRONZE: C3 = [92, 74, 52], STONE: C3 = [150, 146, 142], GRAN: C3 = [84, 80, 80], WHITE: C3 = [232, 232, 228], NEUT = [1, .88, .68], WARM = [1, .74, .42];
@@ -13,6 +14,7 @@ const FUEL: [C3, C3, C3][] = [
   [[226, 230, 236], [.75, .05, .05], [220, 222, 226]], [[214, 60, 40], [.8, .08, .03], [226, 226, 226]], [[60, 96, 150], [.08, .32, .85], [226, 228, 232]]];
 function fuel(L: Lm, q: number) {
   const br = q % 10, U = Math.floor(q / 10) % 100 / 2, V = Math.floor(q / 1000) / 2, [body, glow, col] = FUEL[br] || FUEL[5], y = 4.9, h = .85, n = Math.max(1, Math.round((U - 1.5) / 3.6)), rows = V > 5.5 ? [-V * .5, V * .5] : [0];
+  if (br === 0) { okkoCanopy(L, U, V); if (Math.hypot((L.cx % 500 + 500) % 500 - 344, (L.cz % 500 + 500) % 500 - 262) < 3 && V > 9.5) { okkoVault(L, -13.3, 4.6, -4.35, 5.95, -.6, 5.6); okkoMast(L, 6.2, -12.4); okkoMast(L, 7.1, -12.9); } return; }
   L.lbox(0, 0, U, V, y, y + h, body, NEUT, .5); const P = [[-U, -V], [U, -V], [U, V], [-U, V]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4], k = 1.012; lit(L, a[0] * k, a[1] * k, b[0] * k, b[1] * k, y + .3, y + .52, glow); lit(L, b[0] * k, b[1] * k, a[0] * k, a[1] * k, y + .3, y + .52, glow); }
   // стеля зі світильниками
   const f = (u: number, v: number, a: number, b: number) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const p = L.P(u + i * a, v + j * b); return [p[0], y - .02, p[1]]; }); L.quad(c, [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 0], SIGN, 59, [1, 1.5, 1.6, 1.7]); L.quad([...c].reverse(), [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 0], SIGN, 59, [1, 1.5, 1.6, 1.7]); };
@@ -26,7 +28,7 @@ function fuel(L: Lm, q: number) {
   L.glow(0, 0, Math.max(U, V) + 13, [1.05, 1.1, 1.1]);
 }
 /** стела з цінами: бренд — у signs.json */
-function totem(L: Lm, br: number) { const [body, glow] = FUEL[br] || FUEL[5]; L.lbox(0, 0, .95, .16, 0, 6.4, body, NEUT, .5); for (const s of [-1, 1]) { const a = L.P(-.76 * s, -.17 * s), b = L.P(.76 * s, -.17 * s), n = L.P(0, -1 * s), o = L.P(0, 0); /* табло: чотири рядки, цифри малює шейдер */ L.quad([[a[0], 1.3, a[1]], [b[0], 1.3, b[1]], [b[0], 4.14, b[1]], [a[0], 4.14, a[1]]], [n[0] - o[0], 0, n[1] - o[1]], [[1.52, 0], [0, 0], [0, 2.84], [1.52, 2.84]], body, 35, 0, [...glow.slice(0, 3), br]); } L.o.circ.push(...L.P(0, 0), .8); L.glow(0, 0, 8, glow.map(v => v * .4 + .08)); }
+function totem(L: Lm, br: number) { if (br === 0) { okkoTotem(L); return; } const [body, glow] = FUEL[br] || FUEL[5]; L.lbox(0, 0, .95, .16, 0, 6.4, body, NEUT, .5); for (const s of [-1, 1]) { const a = L.P(-.76 * s, -.17 * s), b = L.P(.76 * s, -.17 * s), n = L.P(0, -1 * s), o = L.P(0, 0); /* табло: чотири рядки, цифри малює шейдер */ L.quad([[a[0], 1.3, a[1]], [b[0], 1.3, b[1]], [b[0], 4.14, b[1]], [a[0], 4.14, a[1]]], [n[0] - o[0], 0, n[1] - o[1]], [[1.52, 0], [0, 0], [0, 2.84], [1.52, 2.84]], body, 35, 0, [...glow.slice(0, 3), br]); } L.o.circ.push(...L.P(0, 0), .8); L.glow(0, 0, 8, glow.map(v => v * .4 + .08)); }
 function busStop(L: Lm, q: number) {
   const f: C3 = [54, 58, 64]; for (const u of [-1.9, 0, 1.9]) L.lbox(u, -.62, .045, .045, 0, 2.45, f); for (const u of [-1.9, 1.9]) L.lbox(u, .55, .045, .045, 0, 2.45, f); L.lbox(0, 0, 2.15, .9, 2.45, 2.56, f, NEUT, .4); L.lbox(0, 0, 2.18, .93, 2.56, 2.66, [230, 234, 248], NEUT, .4);
   L.lbox(-.4, -.34, 1.25, .2, .42, .48, [128, 88, 54]); for (const u of [-1.4, .6]) L.lbox(u, -.34, .05, .16, 0, .42, f); L.lbox(-.3, -.62, 1.62, .02, .5, .6, f); L.lbox(-.3, -.62, 1.62, .02, 1.95, 2.02, f);

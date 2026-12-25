@@ -5,7 +5,6 @@ import { Stuff, stuffMat, thing } from './stuff';
 import { Loose } from './loose';
 import { STREET } from '../audio/Radio';
 import { SR, tunes, wav } from '../audio/street';
-import { plateText } from '../car/Tuning';
 import { PLATE } from '../car/CarModel';
 import { num } from '../ui/GameHud';
 import { areaAt } from './Explore';
@@ -111,7 +110,7 @@ function roof(E: Magnets): Mag {
 /** Набережна: найдовша дуга одним заносом, ім'я на щиті */
 const RIVALS: [string, number][] = [['Дизель', 260], ['Оля', 150], ['Кум', 70]], PRIZE = [200, 400, 900];
 function arc(E: Magnets): Mag {
-  const g = E.game, X = -1508.5, Z = -867.1; let O: THREE.Group | null = null, c: HTMLCanvasElement, tex: THREE.CanvasTexture, run = 0, gap = 0, lx = 0, lz = 0, shown = ''; const best = () => g.save.flag('m_arc'), name = () => (+g.garage.fit('plate') ? plateText(String(g.save.d.fit.plateT || '')) : '') || PLATE;
+  const g = E.game, X = -1508.5, Z = -867.1; let O: THREE.Group | null = null, c: HTMLCanvasElement, tex: THREE.CanvasTexture, run = 0, gap = 0, lx = 0, lz = 0, shown = ''; const best = () => g.save.flag('m_arc'), name = () => PLATE;
   const draw = () => { const key = best() + name(); if (key === shown) return; shown = key; const q = c.getContext('2d')!, F = '"Avenir Next","Segoe UI",Roboto,sans-serif', me = best(), l = [...RIVALS.map(r => [...r, false] as [string, number, boolean]), ...(me ? [[name(), me, true] as [string, number, boolean]] : [])].sort((a, b) => b[1] - a[1]).slice(0, 3); q.fillStyle = '#0e2a52'; q.fillRect(0, 0, 768, 448); q.strokeStyle = '#e9eef7'; q.lineWidth = 10; q.strokeRect(14, 14, 740, 420); q.fillStyle = '#ffcf4a'; q.font = `800 54px ${F}`; q.textAlign = 'center'; q.fillText('ДУГА НАБЕРЕЖНОЇ', 384, 88); q.fillStyle = '#b9c6de'; q.font = `600 28px ${F}`; q.fillText('найдовший занос уздовж річки', 384, 130);
     l.forEach(([n, m, mine], i) => { const y = 210 + i * 80; q.fillStyle = mine ? '#ffcf4a' : '#fff'; q.textAlign = 'left'; q.font = `800 50px ${F}`; q.fillText(`${i + 1}. ${n}`, 60, y, 430); q.textAlign = 'right'; q.fillText(`${num(m)} м`, 708, y); }); tex.needsUpdate = true; };
   const make = () => { O = new THREE.Group(); const s = new Stuff(); for (const x of [-1.9, 1.9]) s.cyl(.07, 3.9, x, 0, 0, 0x7d848e); s.box(4.6, 2.75, .1, 0, 1.6, -.06, 0x59606a).box(4.7, .1, .35, 0, 4.38, .1, 0x59606a).box(4.2, .03, .08, 0, 4.36, .2, 0xffd9a0, 1).box(4.7, .08, .3, 0, 4.48, .05, 0xf2f5fa, 9); O.add(thing(s)); c = document.createElement('canvas'); c.width = 768; c.height = 448; tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const p = new THREE.Mesh(new THREE.PlaneGeometry(4.45, 2.6), terrain(new THREE.ShaderMaterial({ uniforms: { t: { value: tex }, uNight: U.uNight }, vertexShader: 'varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D t; uniform float uNight; varying vec2 q; void main(){ gl_FragColor=vec4(texture2D(t,q).rgb*mix(.85,.62+.25*q.y,uNight),1.); }' }))); p.position.set(0, 2.97, .01); p.layers.set(1); O.add(p); O.position.set(X, 0, Z); O.rotation.y = .3; E.root.add(O); };

@@ -34,5 +34,20 @@ export function popBuffer(seed: number, big: number, sr: number): Float32Array {
     d[i] = Math.tanh(2.6 * (q + (1.05 + .5 * big) * Math.sin(p) * Math.exp(-t * (26 - 11 * big)) + .55 * Math.sin(2 * Math.PI * f1 * t) * Math.exp(-t * 58) + .28 * Math.sin(2 * Math.PI * f2 * t) * Math.exp(-t * 130) + .35 * lp * Math.exp(-t * (20 - 8 * big)))) * Math.min(1, i / 12) * Math.min(1, (n - i) / (sr * .03)); }
   return d;
 }
-/** вага шару: сусідні шари лінійно перетікають (усі в одній фазі колінвала) */
-export function layerGain(i: number, rpm: number) { const L = LAYERS, x = Math.max(L[0], Math.min(L[L.length - 1], rpm)); if (i > 0 && x < L[i]) return Math.max(0, (x - L[i - 1]) / (L[i] - L[i - 1])); if (i < L.length - 1 && x > L[i]) return Math.max(0, (L[i + 1] - x) / (L[i + 1] - L[i])); return 1; }
+
+/** голоси інших машин (tools/voices.mjs → public/sound/cars.bin): zh — «Жигулі» й «Копійка», dv — «Дев'ятка», bus — дизель маршрутки */
+export type Kin = 'zh' | 'dv' | 'bus';
+export const KIN: Record<Kin, { L: number[]; /** резонанси вихлопу: Гц, добротність, дБ на накаті, дБ під газом */ eq: [number, number, number, number][]; lp: [number, number]; drive: number; knock: number; uneven: number[] }> = {
+  zh: { L: [850, 1450, 2200, 3000, 3900, 4900, 6000], eq: [[82, 1.1, 5, 6], [164, 1.4, 6, 7], [330, 1.6, 3, 7], [620, 1.3, 2, 6], [1180, 1.1, -2, 6], [2400, .9, -8, 3]], lp: [1500, 4300], drive: 2.6, knock: .12, uneven: [1, .74, .93, .82] },
+  dv: { L: [850, 1450, 2200, 3000, 3900, 4900, 6000], eq: [[104, 1.0, 3, 4], [235, 1.3, 5, 7], [480, 1.7, 5, 10], [940, 1.5, 1, 9], [1900, 1.1, -2, 8], [3300, .9, -6, 5]], lp: [1900, 5600], drive: 3.4, knock: .06, uneven: [1, .90, .97, .84] },
+  bus: { L: [760, 1200, 1750, 2400, 3200, 4200], eq: [[58, 1.0, 7, 8], [118, 1.3, 6, 7], [260, 1.2, 2, 4], [900, 1.0, 2, 4], [1700, 1.0, 5, 6], [2900, 1.1, 4, 5]], lp: [3600, 4200], drive: 1.7, knock: .95, uneven: [1, .92, .97, .88] },
+};
+/** рядна четвірка: спалахи через 180°, труба довша за BMW, у дизеля — дзвінкий стук згоряння */
+export function engine4(rpm: number, load: number, sr: number, kin: Kin): Float32Array {
+  const K = KIN[kin], cyc = 120 / rpm, cycles = Math.max(6, Math.round(1.1 / cyc)), n = Math.round(cyc * cycles * sr), d = new Float32Array(n), clk = new Float32Array(n); let s = 4127 + rpm + load * 97; const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const tau = .0017 + 1.15 / rpm; let br = 0; for (let k = 0; k < cycles * 4; k++) { const c = k % 4, t0 = (k + [0, .012, -.008, .006][c]) / 4 * cyc + (R() - .5) * cyc * .008, A = K.uneven[c] * (.88 + R() * .24), i0 = Math.round(t0 * sr), m = Math.round(tau * 8 * sr); for (let i = 0; i < m; i++) { const t = i / sr / tau, e = t * Math.exp(1 - t), v = e - .5 * (t / 2.4) * Math.exp(1 - t / 2.4); br += ((R() * 2 - 1) - br) * .4; d[(i0 + i + n) % n] += A * (v + br * e * (.2 + .8 * load)); } const q = Math.round(.010 * sr); for (let i = 0; i < q; i++) clk[(i0 + i + n) % n] += A * (R() * 2 - 1) * Math.exp(-i / sr * 620); }
+  pipe(d, sr, kin === 'bus' ? .0112 : kin === 'zh' ? .0089 : .0073, .34); biquad(d, sr, 'high', 34, .7); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); const g = K.drive * (.7 + .6 * load) / m; biquad(clk, sr, 'peak', 2100, 1.4, 9); biquad(clk, sr, 'high', 900, .7); for (let i = 0; i < n; i++) { const x = d[i] * g; d[i] = Math.tanh(x + .2 * x * x * (x > 0 ? 1 : .4)) + clk[i] * K.knock * .5; }
+  for (const [f, q, a, b] of K.eq) biquad(d, sr, 'peak', f, q, a + (b - a) * load); biquad(d, sr, 'low', K.lp[0] + (K.lp[1] - K.lp[0]) * load, .6); let e = 0; for (const v of d) e += v * v; e = .22 / Math.sqrt(e / n); for (let i = 0; i < n; i++) d[i] *= e; return d;
+}
+/** вага шару для довільного набору обертів */
+export function gainOf(L: number[], i: number, rpm: number) { const x = Math.max(L[0], Math.min(L[L.length - 1], rpm)); if (i > 0 && x < L[i]) return Math.max(0, (x - L[i - 1]) / (L[i] - L[i - 1])); if (i < L.length - 1 && x > L[i]) return Math.max(0, (L[i + 1] - x) / (L[i + 1] - L[i])); return 1; }

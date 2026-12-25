@@ -1,4 +1,5 @@
 // Пасажир із характером: коментує їзду коротким рядком, не частіше ніж раз на 20 секунд і лише коли більше ніхто не говорить. Вимикається однією кнопкою в меню.
+import type { Look } from './girlsay';
 import type { Game } from './Game';
 import { prefs, setPref } from './Save';
 import { num } from '../ui/GameHud';
@@ -62,6 +63,7 @@ export class Guest {
   private set() { this.row.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', prefs.guest === i)); if (!this.taken) this.cabin.passenger(prefs.guest); this.hi = true; this.wait = 2.5; this.via = null; this.game.tip('kum', ''); }
   /** посадити когось на час завдання; 0 — повернути звичного пасажира */
   seat(k: number, col?: number) { this.taken = k; this.cabin.passenger(k || prefs.guest, col); this.cabin.paxUp = 0; if (!k) this.wait = Math.max(this.wait, 12); }
+  /** компанія: перша спереду, решта на задньому дивані */ party(l: { coat: number; look: Look }[]) { this.taken = 6; this.cabin.passenger(6, l[0].coat, l); this.cabin.paxUp = 0; }
   private react(w: When, chance = 1) { const g = GUESTS[prefs.guest - 1]; if (!g || this.taken || this.wait > 0 || this.game.ui.talking || Math.random() > chance) return false; this.old = pick(g.say[w], this.old); this.game.ui.speak(g.n, this.old, 4.2); this.cabin.paxLook = 1; setTimeout(() => { this.cabin.paxLook = 0; }, 2600); this.wait = 20; return true; }
   private step(dt: number) {
     const G = this.game, p = G.d.car.phys, s = G.score, c = this.cabin, V = p.speed; this.wait -= dt; this.f++; if (!c || !prefs.guest && !this.taken) return; const me = this.taken || prefs.guest, wild = p.drifting && V > 7;

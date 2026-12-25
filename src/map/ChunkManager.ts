@@ -160,6 +160,7 @@ export class ChunkManager {
     return o;
   }
   /** відстань до найближчої стіни в напрямку (dx, dz), не далі за max: для відлуння й фокуса */
+  /** паркани вздовж дороги: в ательє вони лише затуляють машину */ fences(v: boolean) { (this.props.mat.fence as THREE.Material).visible = v; }
   ray(x: number, z: number, dx: number, dz: number, max: number) {
     let b = max; for (let t = 0, pk = -1, pc: Chunk | undefined; t < b + 9; t += 9) { const X = x + dx * t, Z = z + dz * t, c = this.at(X, Z); if (!c) continue; const k = ((Z - c.oz) / 20 | 0) * 25 + ((X - c.ox) / 20 | 0); if (k === pk && c === pc) continue; pk = k; pc = c; const S = c.g.segs, C = c.g.segC, ox = x - c.ox, oz = z - c.oz;
       for (let i = C.start[k]; i < C.start[k + 1]; i++) { const s = C.items[i] * 4, ax = S[s], az = S[s + 1], ex = S[s + 2] - ax, ez = S[s + 3] - az, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue; const q = ((ax - ox) * ez - (az - oz) * ex) / den, u = ((ax - ox) * dz - (az - oz) * dx) / den; if (q > 0 && q < b && u >= 0 && u <= 1) b = q; } } return b;

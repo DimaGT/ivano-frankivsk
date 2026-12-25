@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caliber Airlines — дрифт зимовим Івано-Франківськом</title>
+<meta name="description" content="Дрифт-гра справжніми вулицями Івано-Франківська. Відкривається в браузері на комп'ютері й телефоні. Реліз 31 грудня о 18:00.">
+<meta name="theme-color" content="#0b1020">
+<meta property="og:type" content="website"><meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Caliber Airlines — дрифт зимовим Франківськом">
+<meta property="og:description" content="Твоя вулиця вже в грі. Реліз 31 грудня о 18:00.">
+<meta property="og:image" content="media/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/mark.png" type="image/png">
+<link rel="preload" href="fonts/unb-c.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/hero.jpg" as="image" media="(min-width:761px)">
+<link rel="preload" href="media/hero-m.jpg" as="image" media="(max-width:760px)">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Caliber Airlines","description":"Дрифт-гра справжніми вулицями зимового Івано-Франківська","inLanguage":"uk","genre":["Racing","Drift"],"gamePlatform":["Web browser"],"playMode":["SinglePlayer","MultiPlayer"],"datePublished":"2026-12-31"}</script>
+<style>
+@font-face{font-family:Unbounded;src:url(fonts/unb-c.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Unbounded;src:url(fonts/unb-l.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2212}
+@font-face{font-family:Onest;src:url(fonts/one-c.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;src:url(fonts/one-l.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2212}
+:root{--night:#0b1020;--deep:#070a15;--ember:#ff4d1c;--amber:#ffb25e;--snow:#eef2fa;--ink:#0d1226;--mute:#a8b2cf;--pad:clamp(20px,5vw,88px);--h:Unbounded,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;background:var(--night);-webkit-text-size-adjust:100%}
+body{font:400 clamp(16px,1.15vw,20px)/1.55 Onest,system-ui,sans-serif;color:#fff;overflow-x:clip}
+img,video,canvas{display:block;max-width:100%}
+.ph img{width:100%;height:auto}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:4px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:8px;z-index:99;background:#fff;color:var(--ink);padding:10px 16px;border-radius:8px}.skip:focus{left:12px}
+h1,h2,h3{font-family:var(--h);font-weight:800;line-height:1.04;letter-spacing:-.025em;text-wrap:balance}
+h2{font-size:clamp(30px,5.6vw,92px)}
+h3{font-size:clamp(19px,1.75vw,28px);line-height:1.18;letter-spacing:-.01em}
+p{text-wrap:pretty}
+.lead{font-size:clamp(17px,1.45vw,24px);line-height:1.5;max-width:34em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.65em;min-height:56px;padding:0 1.7em;border-radius:14px;font:700 clamp(15px,1.1vw,18px)/1 var(--h);letter-spacing:-.01em;text-decoration:none;white-space:nowrap;transition:transform .18s,background .18s,box-shadow .18s}
+.btn svg{width:1.15em;height:1.15em;flex:none}
+.btn.hot{background:var(--ember);color:#fff;box-shadow:0 10px 40px -8px #ff4d1c99}
+.btn.hot:hover{transform:translateY(-2px);background:#ff6233}
+.btn.ice{background:#ffffff1c;box-shadow:inset 0 0 0 1.5px #ffffff66;backdrop-filter:blur(10px)}
+.btn.ice:hover{background:#ffffff30}
+.btn:active{transform:translateY(1px)}
+
+/* верх */
+.top{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;gap:clamp(14px,2.4vw,40px);padding:14px var(--pad);padding-top:max(14px,env(safe-area-inset-top));transition:background .3s,padding .3s}
+.top.on{background:#0b1020e6;backdrop-filter:blur(16px)}
+.top img{height:clamp(20px,2vw,30px);width:auto}
+.top nav{margin-left:auto;display:flex;gap:clamp(14px,1.8vw,32px)}
+.top nav a{text-decoration:none;font-weight:600;font-size:16px;padding:8px 0;opacity:.88}.top nav a:hover{opacity:1;color:var(--amber)}
+.top .btn{min-height:44px;font-size:14px;padding:0 1.2em;border-radius:11px}
+@media(max-width:900px){.top nav{display:none}.top .btn{margin-left:auto}}
+
+/* перший екран */
+.hero{position:relative;min-height:100svh;display:grid;align-content:space-between;justify-items:center;text-align:center;gap:26svh;padding:clamp(78px,11vh,132px) var(--pad) clamp(22px,4vh,52px);overflow:hidden;isolation:isolate}
+.hero>video,.hero>picture,.hero>picture img,.fin>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0b1020d9 0,#0b1020a6 26%,#0b102000 46%,#0b102000 60%,#0b1020c9 84%,var(--night) 100%)}
+h1{font-size:clamp(38px,min(8.1vw,15.5svh),150px);font-weight:900;letter-spacing:-.045em;line-height:.94;text-shadow:0 4px 60px #070a15b0}
+h1 span{display:inline-block;transform:rotate(-3.5deg) skewX(-9deg);color:var(--amber);transform-origin:0 100%}
+@media(max-width:760px){h1{font-size:min(11.2vw,64px)}}
+.dock{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:22px 40px;width:100%}.dock .cta{margin-top:12px}.dock .when{margin:0}
+@media(max-width:1080px){.dock{flex-direction:column;align-items:center}.dock .cta{justify-content:center}}
+.hero .lead{margin:clamp(14px,2vh,26px) auto 0;text-shadow:0 2px 18px #070a15}
+.cta{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:clamp(20px,3vh,36px)}
+
+/* номерні знаки */
+.plates{display:flex;justify-content:center;gap:clamp(8px,1.2vw,20px)}
+.plate{position:relative;display:grid;justify-items:center;gap:8px}
+.plate b{display:flex;align-items:stretch;height:clamp(50px,6vw,94px);border-radius:clamp(7px,.7vw,11px);background:linear-gradient(#fff,#e4e8f1);color:#10131d;overflow:hidden;box-shadow:inset 0 0 0 clamp(2px,.2vw,3px) #10131d,0 14px 40px -10px #000c;font:800 clamp(29px,3.9vw,62px)/1 var(--h);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.plate b i{width:clamp(13px,1.6vw,26px);background:linear-gradient(#2466c8 0 50%,#ffd23c 50% 54%,#1d58b2 54%);background:#1f5fc0;display:grid;align-content:end;justify-items:center;padding-bottom:12%;font:700 clamp(7px,.75vw,12px)/1 Onest,sans-serif;font-style:normal;color:#fff;letter-spacing:0;position:relative}
+.plate b i::before{content:"";position:absolute;top:16%;width:62%;aspect-ratio:3/2;background:linear-gradient(#3b8bff 50%,#ffd23c 50%);border-radius:1px}
+.plate b span{min-width:1.95em;display:grid;place-items:center;padding:0 .16em}
+.plate small{font-size:clamp(13px,1vw,16px);font-weight:600;color:#dde3f4}
+.plate.tick b span{animation:tick .32s}
+@keyframes tick{0%{transform:translateY(-14%) skewY(-2deg)}60%{transform:translateY(3%)}100%{transform:none}}
+.when{margin-top:14px;color:#dde3f4;font-weight:500}
+
+section{position:relative}
+.wrap{padding:clamp(76px,10vw,170px) var(--pad)}
+/* край сніжного намету */
+.edge{position:absolute;left:0;right:0;bottom:calc(100% - 1px);width:100%;height:clamp(26px,5vw,84px);z-index:3;pointer-events:none}
+
+/* трейлер */
+.trail{background:var(--night)}
+.trail .wrap{padding-top:clamp(56px,7vw,110px)}
+.trail h2{text-align:center}
+.screen{position:relative;max-width:1500px;margin:clamp(28px,4vw,64px) auto 0;border-radius:clamp(12px,1.6vw,26px);overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 0 0 1px #ffffff1c,0 60px 140px -40px #ff4d1c66}
+.screen video{width:100%;height:100%}
+.screen button{position:absolute;inset:0;width:100%;display:grid;place-items:center;background:radial-gradient(#07101f33,#070a15aa)}
+.screen button span{display:grid;place-items:center;width:clamp(76px,9vw,150px);aspect-ratio:1;border-radius:50%;background:var(--ember);transition:transform .25s}
+.screen button:hover span{transform:scale(1.08)}.screen button svg{width:36%;margin-left:7%}
+.screen.play button{display:none}
+
+/* дрифт */
+.drift{background:var(--ember);color:#fff}
+.drift .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,96px);align-items:center}
+.drift .lead{margin-top:1.3em;font-weight:500}
+.modes{list-style:none;padding:0;margin-top:clamp(24px,3vw,46px);display:grid;gap:4px}
+.modes li button{width:100%;text-align:left;padding:14px 18px;border-radius:14px;display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-items:baseline;transition:background .2s}
+.modes b{font:800 clamp(19px,1.7vw,27px)/1.2 var(--h)}.modes span{grid-column:1/-1;max-height:0;overflow:hidden;opacity:0;transition:max-height .35s,opacity .3s,margin .3s}
+.modes [aria-pressed=true]{background:#0d122626}.modes [aria-pressed=true] span{max-height:7em;opacity:1;margin-top:6px}
+.modes button:hover{background:#0d122618}
+.reel{position:relative;aspect-ratio:16/11;border-radius:clamp(14px,2vw,30px);overflow:hidden;transform:rotate(1.6deg);box-shadow:0 40px 90px -30px #5c1200}
+.reel video,.reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .4s}
+
+/* місто */
+.city{background:var(--snow);color:var(--ink)}
+.city .wrap{padding-bottom:0}
+.find{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(24px,4vw,72px);align-items:center}
+.city .lead{margin-top:1em}
+.box{position:relative;margin-top:28px;display:flex;background:#fff;border-radius:16px;box-shadow:0 0 0 2px #0d122620,0 20px 50px -26px #0d122680}
+.box:focus-within{box-shadow:0 0 0 3px var(--ember)}
+.box input{flex:1;min-width:0;border:0;background:none;padding:0 20px;height:64px;font-weight:600;font-size:18px;outline:0}
+.box input::placeholder{color:#5c6785;font-weight:500}
+.box button{margin:8px;padding:0 20px;border-radius:11px;background:var(--ink);color:#fff;font:700 15px var(--h)}
+.sug{list-style:none;padding:6px;position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:9;background:#fff;border-radius:16px;box-shadow:0 24px 60px -18px #0d1226a6;display:none}
+.sug.on{display:block}.sug li{padding:12px 14px;border-radius:10px;cursor:pointer;font-weight:600}.sug li[aria-selected=true],.sug li:hover{background:#ffe6d6}
+.res{min-height:3.2em;margin-top:18px;font-weight:600}.res b{color:#c93206}
+.mapw{position:relative;aspect-ratio:8/6.4;border-radius:clamp(14px,2vw,30px);overflow:hidden;background:var(--night);touch-action:pan-y;cursor:grab}
+.mapw canvas{width:100%;height:100%}
+.marks{display:flex;gap:clamp(14px,1.6vw,26px);overflow-x:auto;scroll-snap-type:x mandatory;padding:clamp(44px,6vw,96px) var(--pad) clamp(90px,10vw,170px);margin:0 calc(var(--pad)*-1);scrollbar-width:none;scroll-padding:0 var(--pad)}
+.marks::-webkit-scrollbar{display:none}
+.marks figure{flex:none;width:min(78vw,680px);scroll-snap-align:start}
+.marks .fr{position:relative;aspect-ratio:16/9;border-radius:clamp(12px,1.4vw,22px);overflow:hidden;background:#cfd8ea}
+.marks img,.marks video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.marks figcaption{margin-top:16px;display:grid;gap:4px}.marks figcaption span{color:#46506e}
+.arrows{display:flex;gap:10px;justify-content:flex-end;margin-bottom:-30px;margin-top:clamp(40px,5vw,80px)}
+.arrows button{width:56px;height:56px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}.arrows button:hover{background:var(--ember)}.arrows svg{width:22px}
+
+/* гараж */
+.gar{background:radial-gradient(90% 70% at 50% 62%,#26315e,var(--night) 74%)}
+.gar .wrap{padding-bottom:clamp(60px,7vw,120px)}
+.gar .hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:clamp(20px,4vw,70px);align-items:end}
+.spin{position:relative;margin:clamp(24px,3vw,50px) auto 0;aspect-ratio:16/9;max-width:1500px;border-radius:clamp(14px,2vw,30px);overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;background:#10162c}
+.spin:active{cursor:grabbing}.spin canvas{width:100%;height:100%}
+.spin .hint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#070a15b8;backdrop-filter:blur(8px);padding:10px 18px;border-radius:99px;font-weight:600;pointer-events:none;transition:opacity .4s;white-space:nowrap}.spin.used .hint{opacity:0}
+.looks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:26px}
+.looks button{min-height:52px;padding:0 20px;border-radius:13px;box-shadow:inset 0 0 0 1.5px #ffffff3a;font-weight:600;display:flex;align-items:center;gap:10px}
+.looks button i{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #ffffff40}
+.looks button:hover{box-shadow:inset 0 0 0 1.5px #fff}.looks [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:none}
+.about{text-align:center;margin:20px auto 0;max-width:40em;color:#ccd4ec;min-height:3.1em}
+
+/* люди */
+.folk{background:var(--amber);color:var(--ink)}
+.cast{margin-top:clamp(30px,4vw,64px);border-top:2px solid #0d1226}
+.cast li{list-style:none;border-bottom:2px solid #0d1226}
+.cast{padding:0}
+.cast button{width:100%;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr) auto;gap:clamp(12px,3vw,56px);align-items:center;text-align:left;padding:clamp(16px,2vw,30px) 0;transition:padding .25s,background .25s}
+.cast button:hover,.cast [aria-pressed=true]{background:#0d1226;color:#fff;padding-inline:clamp(12px,2vw,32px)}
+.cast strong{font:800 clamp(23px,3.4vw,56px)/1.05 var(--h);letter-spacing:-.03em}.cast em{font-style:normal;display:block;font:500 clamp(15px,1.05vw,18px)/1.4 Onest,sans-serif;letter-spacing:0;margin-top:6px}
+.cast q{quotes:"«" "»";font-weight:500;font-size:clamp(16px,1.35vw,22px);line-height:1.45}
+.wave{width:clamp(52px,5vw,78px);aspect-ratio:1;border-radius:50%;background:#0d1226;color:#fff;display:grid;place-items:center}.cast button:hover .wave,.cast [aria-pressed=true] .wave{background:var(--ember)}
+.wave svg{width:38%}.wave .st{display:none}.cast [aria-pressed=true] .st{display:block}.cast [aria-pressed=true] .pl{display:none}
+
+/* що ще */
+.more{background:var(--night)}
+.mos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.3vw,22px);margin-top:clamp(30px,4vw,64px)}
+.mos article{position:relative;border-radius:clamp(12px,1.4vw,22px);overflow:hidden;grid-column:span 2;aspect-ratio:4/3.4;background:#141b35;display:grid;align-content:end;isolation:isolate}
+.mos article.big{grid-column:span 4;aspect-ratio:auto}
+.mos video,.mos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .7s}
+.mos article:hover video,.mos article:hover img{transform:scale(1.04)}
+.mos article::after{content:"";position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(#070a1500,#070a15ee)}
+.mos div{padding:clamp(16px,1.6vw,28px)}.mos p{margin-top:6px;color:#dbe1f3;max-width:34em}
+
+/* пристрої */
+.dev{background:var(--snow);color:var(--ink)}
+.dev .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(30px,5vw,96px);align-items:center}
+.phones{position:relative;padding-bottom:12%}
+.ph{border-radius:clamp(18px,2.4vw,38px);background:#0a0d18;padding:clamp(6px,.7vw,11px);box-shadow:0 0 0 2px #2b3350,0 50px 90px -40px #0d1226d9}
+.ph img{border-radius:clamp(13px,1.8vw,28px);width:100%}
+.ph.p2{position:absolute;right:-1%;bottom:0;width:27%;border-radius:clamp(14px,2vw,30px)}.ph.p2 img{border-radius:clamp(10px,1.5vw,22px)}
+.ph.p1{width:88%}
+.dev dl{margin-top:clamp(24px,3vw,44px);display:grid;gap:clamp(18px,2vw,30px)}
+.dev dt{font:800 clamp(18px,1.5vw,24px)/1.2 var(--h);letter-spacing:-.01em}.dev dd{margin:6px 0 0;color:#38415e}
+
+/* питання */
+.faq{background:var(--night)}
+.faq .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(26px,5vw,96px);padding-bottom:clamp(60px,7vw,120px)}
+.faq h2{font-size:clamp(30px,4.2vw,68px)}
+details{border-bottom:1.5px solid #ffffff26}
+summary{list-style:none;cursor:pointer;padding:clamp(18px,1.8vw,28px) 44px clamp(18px,1.8vw,28px) 0;font:700 clamp(17px,1.4vw,23px)/1.3 var(--h);letter-spacing:-.01em;position:relative}
+summary::-webkit-details-marker{display:none}summary::after{content:"";position:absolute;right:8px;top:50%;width:13px;height:13px;border:solid var(--amber);border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg);transition:transform .25s}details[open] summary::after{transform:translateY(-20%) rotate(225deg)}
+details p{padding-bottom:26px;color:#ccd4ec;max-width:42em}
+
+/* фінал */
+.fin .plates{margin-top:clamp(28px,4vw,56px)}
+.fin{position:relative;min-height:92svh;display:grid;align-content:center;justify-items:center;text-align:center;overflow:hidden;isolation:isolate;padding:90px var(--pad)}
+.fin::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--night),#0b102066 30%,#0b102080 70%,var(--deep))}
+footer{background:var(--deep);padding:40px var(--pad) max(40px,env(safe-area-inset-bottom));color:var(--mute);font-size:15px;display:grid;gap:14px}
+footer img{height:22px;width:auto}footer p{max-width:78em}footer a{color:#dbe1f3}
+
+.rv{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+.calm .rv{opacity:1;transform:none}
+@media(max-width:1000px){.drift .wrap,.find,.dev .wrap,.faq .wrap,.gar .hd{grid-template-columns:minmax(0,1fr)}.drift .reel{order:-1}.mos{grid-template-columns:repeat(2,minmax(0,1fr))}.mos article,.mos article.big{grid-column:span 2;aspect-ratio:16/11}.dev .phones{order:2}}
+@media(max-width:640px){.mos article:not(.big){grid-column:span 2}.cast button{grid-template-columns:minmax(0,1fr) auto}.cast q{grid-column:1/-1;grid-row:2}.cta{width:100%}.cta .btn{flex:1 1 100%}.top .btn{font-size:13px}.box button{display:none}.mapw{aspect-ratio:1}.spin{margin-inline:calc(var(--pad)*-1);border-radius:0;aspect-ratio:4/3}.looks{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin-inline:calc(var(--pad)*-1);padding:3px var(--pad);scrollbar-width:none}.looks button{flex:none}.ph.p1{width:100%}.phones{padding-bottom:34%}.ph.p2{width:34%}}
+@media(max-height:560px) and (orientation:landscape){.hero{padding-top:70px}h1{font-size:9.5vh;font-size:clamp(30px,13vh,60px)}.plates{margin-top:14px}.plate b{height:46px;font-size:26px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<script>
+/* ───── НАЛАШТУВАННЯ: дата релізу й адреса гри ───── */
+const RELEASE = '2026-12-31T18:00:00+02:00', PLAY_URL = 'app/';
+</script>
+<a class="skip" href="#main">До змісту</a>
+<header class="top" id="top">
+  <a href="#main" aria-label="Caliber Airlines, на початок"><img src="media/logo.png" alt="Caliber Airlines" width="217" height="30"></a>
+  <nav aria-label="Розділи"><a href="#trailer">Трейлер</a><a href="#city">Місто</a><a href="#garage">Гараж</a><a href="#folk">Люди</a><a href="#faq">Питання</a></nav>
+  <button class="btn hot" data-remind>Нагадати</button>
+</header>
+
+<main id="main">
+<div class="hero">
+  <picture><source media="(max-width:760px)" srcset="media/hero-m.jpg"><img src="media/hero.jpg" alt="Сіра BMW M3 іде боком повз засніжений Пасаж Гартенбергів в Івано-Франківську" fetchpriority="high"></picture>
+  <video id="heroV" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <div><h1>Франківськ. <span>Боком.</span></h1>
+  <p class="lead">Дрифт справжніми вулицями зимового Івано-Франківська. Відкривається просто в браузері, на комп'ютері й телефоні.</p></div>
+  <div class="dock"><div class="plates" data-plates role="timer" aria-label="До релізу"></div>
+  <div><p class="when" data-when>Реліз 31 грудня о 18:00</p>
+  <div class="cta">
+    <a class="btn hot" href="#trailer" data-trailer><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.6v16.8c0 .9 1 1.5 1.8 1L21 13a1.2 1.2 0 0 0 0-2L7.800 2.600C7 2 6 2.700 6 3.600z"/></svg>Дивитись трейлер</a>
+    <button class="btn ice" data-remind><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 15 6 9M10 20a2.200 2.200 0 0 0 4 0"/></svg>Нагадати про реліз</button>
+  </div></div></div>
+</div>
+
+<section class="trail" id="trailer">
+  <div class="wrap">
+    <h2 class="rv">Хвилина в місті</h2>
+    <div class="screen rv" id="screen">
+      <video id="trV" playsinline preload="none" poster="media/trailer.jpg" aria-label="Трейлер Caliber Airlines"></video>
+      <button aria-label="Відтворити трейлер зі звуком"><span><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 3.600v16.800c0 .9 1 1.500 1.800 1L21 13a1.200 1.200 0 0 0 0-2L7.800 2.600C7 2 6 2.700 6 3.600z"/></svg></span></button>
+    </div>
+  </div>
+</section>
+
+<section class="drift">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#ff4d1c" d="M0 80V46c60-10 96 8 160 2s80-34 150-30 92 34 168 30 84-40 160-38 96 38 170 36 90-26 168-28 92 30 160 28 80-36 152-34 84 26 150 22 90-20 162-14v60z"/></svg>
+  <div class="wrap">
+    <div class="rv">
+      <h2>Занос тримаєш ти</h2>
+      <p class="lead">Задній привід, важкий кузов, ожеледь на Мазепи. Кут відчуваєш кермом, газом і ручником. Допомогу обираєш сам:</p>
+      <ul class="modes" id="modes">
+        <li><button aria-pressed="true" data-v="rat2"><b>Легко</b><span>Гра трохи притримує кут, коли машину вже розвертає. Перший довгий занос виходить за кілька хвилин.</span></button></li>
+        <li><button aria-pressed="false" data-v="kat1"><b>Реально</b><span>Кермо саме йде в контркермо, як на справжній машині. Решта за тобою.</span></button></li>
+        <li><button aria-pressed="false" data-v="zig2"><b>Профі</b><span>Мінімум підказок. Вмикай ручну коробку й бий зчепленням. Очок більше, помилок теж.</span></button></li>
+        <li><button aria-pressed="false" data-v="dron2"><b>Автопілот</b><span>Тримай газ, а кут і дугу бере на себе машина. Добре для дітей, батьків і довгих прогулянок містом.</span></button></li>
+      </ul>
+    </div>
+    <div class="reel rv" id="reel"><img src="media/rat2.jpg" alt="Занос на площі біля Ратуші" loading="lazy"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+  </div>
+</section>
+
+<section class="city" id="city">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#eef2fa" d="M0 80V30c70-14 110 22 180 24s76-30 150-34 104 36 170 34 92-44 176-42 90 46 160 46 104-30 180-32 80 28 148 30 82-30 146-32 74 22 130 18v38z"/></svg>
+  <div class="wrap">
+    <div class="find">
+      <div class="rv">
+        <h2>Твоя вулиця вже тут</h2>
+        <p class="lead">Уся мапа зібрана за справжньою: 424 вулиці, квартали, пагорби, мости. Перевір свою.</p>
+        <form class="box" id="find" autocomplete="off"><label for="q" class="skip">Назва вулиці</label><input id="q" type="text" placeholder="Наприклад, Галицька" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" spellcheck="false"><button>Знайти</button><ul class="sug" id="sug" role="listbox" aria-label="Вулиці"></ul></form>
+        <p class="res" id="res" aria-live="polite"></p>
+      </div>
+      <div class="mapw rv" id="mapw"><canvas id="map" role="img" aria-label="Мапа Івано-Франківська з гри"></canvas></div>
+    </div>
+    <div class="arrows" aria-hidden="true"><button tabindex="-1" data-mv="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button tabindex="-1" data-mv="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="marks" id="marks" tabindex="0" role="region" aria-label="Місця міста в грі">
+      <figure><div class="fr" data-loop="dron"><img src="media/dron.jpg" alt="Ратуша й нічний центр з висоти" loading="lazy"></div><figcaption><h3>Ратуша</h3><span>Звідси починається перша поїздка.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="pas2"><img src="media/pas2.jpg" alt="BMW у заносі біля Пасажу Гартенберга" loading="lazy"></div><figcaption><h3>Пасаж Гартенбергів</h3><span>Щипець 1904 року, смугасті маркізи й теплі зали за склом.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="bast1"><img src="media/bast1.jpg" alt="Пончик у дворі галереї Бастіон" loading="lazy"></div><figcaption><h3>Бастіон</h3><span>У дворі фортечної галереї якраз вистачає місця на пончик.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="pal2"><img src="media/pal2.jpg" alt="Nadiya Palace увечері, BMW у заносі на перехресті" loading="lazy"></div><figcaption><h3>Nadiya Palace</h3><span>Балкон із квітами й підсвічений ріг, повз який хочеться проїхати двічі.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="nad3"><img src="media/nad3.jpg" alt="Готель Надія з муралом і BMW у заносі" loading="lazy"></div><figcaption><h3>Готель «Надія»</h3><span>Мурал, вивіска на даху й драмтеатр поруч.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="okk2"><img src="media/okk2.jpg" alt="Центральне ОККО увечері" loading="lazy"></div><figcaption><h3>ОККО центральне</h3><span>Де всі люблять тусити.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="pasi"><img src="media/pasi.jpg" alt="BMW у заносі на Пасічній" loading="lazy"></div><figcaption><h3>Пасічна</h3><span>Широка Галицька, панельки й світлофор, який ніхто не чекає.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="bam"><img src="media/bam.jpg" alt="BMW у заносі на БАМі" loading="lazy"></div><figcaption><h3>БАМ</h3><span>Кінцева. Якщо, звісно, їхати прямо.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="vok1"><img src="media/vok1.jpg" alt="Залізничний вокзал у грі" loading="lazy"></div><figcaption><h3>Вокзал</h3><span>Десь тут пан Зеник уже чекає на каву.</span></figcaption></figure>
+      <figure><div class="fr" data-loop="ice2"><img src="media/ice2.jpg" alt="Дрифт на замерзлому міському озері" loading="lazy"></div><figcaption><h3>Міське озеро</h3><span>Лід тримає. Можна навіть намалювати на ньому серце.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="gar" id="garage">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#0d1328" d="M0 80V52c56-22 104-16 176-6s96-36 170-38 98 36 180 38 84-26 160-30 104 34 176 32 84-38 158-36 100 40 172 38 78-34 144-34 60 16 104 14v50z"/></svg>
+  <div class="wrap">
+    <div class="hd"><h2 class="rv">Спочатку сток. Далі як піде.</h2><p class="lead rv">Колір, обвіс, диски, салон, неон і власний вініл шар за шаром. Повзунки сили й характеру теж є.</p></div>
+    <div class="spin rv" id="spin" tabindex="0" role="slider" aria-label="Обертати машину" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0"><canvas width="1280" height="720"></canvas><span class="hint">Потягни, щоб обійти машину</span></div>
+    <div class="looks" id="looks" role="group" aria-label="Варіант машини"></div>
+    <p class="about" id="about" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="folk" id="folk">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffb25e" d="M0 80V40c78-8 90-26 168-22s90 40 166 36 88-36 160-36 100 34 178 34 86-42 164-42 96 34 172 36 90-28 158-28 92 26 156 24 62-14 118-16v54z"/></svg>
+  <div class="wrap">
+    <h2 class="rv">Телефон дзвонить і тут</h2>
+    <p class="lead rv" style="margin-top:1em;font-weight:500">Історія «Файна ніч» і купа дрібних справ. Натисни, щоб почути, хто телефонує.</p>
+    <ul class="cast rv" id="cast"></ul>
+  </div>
+</section>
+
+<section class="more">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#0b1020" d="M0 80V34c66 4 96 26 168 22s92-42 168-40 88 38 162 36 94-32 172-32 92 38 164 36 96-40 170-40 86 34 158 34 88-28 150-26 72 20 128 18v38z"/></svg>
+  <div class="wrap">
+    <h2 class="rv">Коли просто кататись мало</h2>
+    <div class="mos">
+      <article class="big rv" data-loop="duel"><img src="media/duel.jpg" alt="Парний дрифт із Дизелем уночі" loading="lazy"><div><h3>Парні заїзди</h3><p>Дизель, Оля й пан Зеник їдуть поруч, упритул і бампер у бампер. Очки рахують за спільний кут.</p></div></article>
+      <article class="rv" data-loop="cops"><img src="media/cops.jpg" alt="Патруль із маячками наздоганяє машину" loading="lazy"><div><h3>Сержант Гнатюк</h3><p>Стовпи ламати можна. Але недовго.</p></div></article>
+      <article class="rv" data-loop="marsh"><img src="media/marsh.jpg" alt="Маршрутка номер 55 у заносі" loading="lazy"><div><h3>Маршрутка № 55</h3><p>Рейс за розкладом. Пасажири тримаються.</p></div></article>
+      <article class="big rv" data-loop="kas"><img src="media/kas.jpg" alt="BMW у заносі на перехресті Каскаду" loading="lazy"><div><h3>Від БАМу до Каскаду</h3><p>Чотирнадцять районів без завантажень між ними. Пасічна, Позитрон, Набережна, Княгинин: заїжджай, де виріс.</p></div></article>
+      <article class="big rv" data-loop="okko2"><img src="media/okko2.jpg" alt="Нічний збір на ОККО з неоном" loading="lazy"><div><h3>Нічний збір</h3><p>Неон, бас, пара з кави. І хтось обов'язково крутить пончики посеред майданчика.</p></div></article>
+      <article class="rv" data-loop="yal"><img src="media/yal.jpg" alt="Різдвяна ялинка в парку" loading="lazy"><div><h3>Різдвяне місто</h3><p>Ялинка, ярмарок, каток і колядники.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="dev">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#eef2fa" d="M0 80V44c72-20 98 10 172 8s86-36 164-36 98 38 170 38 90-42 166-40 96 40 172 38 86-30 162-32 100 32 170 32 84-34 152-34 60 18 112 16v46z"/></svg>
+  <div class="wrap">
+    <div class="phones rv"><div class="ph p1"><img src="media/ph-land.jpg" alt="Гра на телефоні: кермо, педалі й ручник на екрані" loading="lazy" width="1688" height="780"></div><div class="ph p2"><img src="media/ph-port.jpg" alt="Гра на телефоні, тримаючи його вертикально" loading="lazy" width="780" height="1688"></div></div>
+    <div class="rv">
+      <h2>Відкрив і поїхав</h2>
+      <dl>
+        <div><dt>Посилання замість установки</dt><dd>Гра відкривається в браузері. Після першого запуску працює навіть без інтернету.</dd></div>
+        <div><dt>Шість розкладок для пальців</dt><dd>Повзунок, стрілки, кермо, нахил телефона, два пальці або один. Кнопки можна пересунути.</dd></div>
+        <div><dt>Клавіатура, геймпад, ігрове кермо</dt><dd>Під'єднай, і гра сама підхопить.</dd></div>
+        <div><dt>З друзями</dt><dd>До 16 машин у кімнаті за кодом. Чат, місце в авто друга, санки на буксирі. Або по черзі на одному телефоні.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="faq">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#0b1020" d="M0 80V26c60 10 108 30 180 28s88-38 164-38 92 36 166 36 98-34 172-34 90 38 168 36 92-38 164-36 96 36 170 34 86-32 150-32 60 18 106 16v44z"/></svg>
+  <div class="wrap">
+    <h2 class="rv">Питання</h2>
+    <div class="rv">
+      <details open><summary>Коли можна грати?</summary><p>31 грудня о 18:00 за Києвом. Кнопка «Нагадати» додасть подію у твій календар, а на цій сторінці замість відліку з'явиться «Грати».</p></details>
+      <details><summary>Потягне мій телефон?</summary><p>Гра сама підбирає якість під пристрій, а в налаштуваннях її можна змінити. Потрібен свіжий браузер: Chrome, Safari, Edge або Firefox.</p></details>
+      <details><summary>Я ніколи не дрифтив у іграх. Впораюсь?</summary><p>Так. На початку є коротка школа, а картка «Крок далі» веде від першого повороту до першого довгого заносу. Режим «Легко» пробачає помилки.</p></details>
+      <details><summary>Це справді наше місто?</summary><p>Вулиці й будинки взято з OpenStreetMap, рельєф зі супутникових даних, а відомі будівлі змодельовано за фотографіями. Дрібниці можуть відрізнятися, про них можна написати прямо з гри.</p></details>
+      <details><summary>Ці кадри з гри?</summary><p>Усі відео й знімки на сторінці зняті в самій грі. Для ролика машину вели заздалегідь складеною траєкторією й підсвітили додатковим світлом, як на зйомках.</p></details>
+    </div>
+  </div>
+</section>
+
+<div class="fin" id="fin">
+  <video muted loop playsinline preload="none" data-bg="dron" poster="media/dron.jpg" aria-hidden="true" tabindex="-1"></video>
+  <h2>Побачимось біля Ратуші</h2>
+  <div class="plates" data-plates aria-hidden="true"></div>
+  <p class="when" data-when>Реліз 31 грудня о 18:00</p>
+  <div class="cta"><button class="btn hot" data-remind>Нагадати про реліз</button></div>
+</div>
+</main>
+
+<footer>
+  <img src="media/logo.png" alt="Caliber Airlines" width="160" height="22" loading="lazy">
+  <p>Мапа: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">учасники OpenStreetMap</a>, ODbL. Рельєф: Copernicus DEM. Моделі авто: <a href="https://sketchfab.com/3d-models/2015-bmw-m3-f80-547ab5f3b534473fbef71404bae708c5" rel="noopener">2015 BMW M3</a>, Ddiaz Design, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener">CC BY-NC-SA 4.0</a>, змінено; <a href="https://sketchfab.com/3d-models/vaz-2109-cae567b477284a0c978da6e68d660200" rel="noopener">VAZ 2109</a>, mamont nikita, і <a href="https://sketchfab.com/3d-models/vaz-2101-1970-1980-0118711b3925493a9ed2f07beb79b0f0" rel="noopener">VAZ-2101</a>, zhe_kan; обидві <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>, змінено. Звук мотора: freesound.org (ikbenraar, Jonas_Jocys, klankbeeld, <a href="https://freesound.org/s/115199/" rel="noopener">WaveAdventurer</a>, <a href="https://freesound.org/s/380759/" rel="noopener">Sempoo</a>), CC BY 4.0, оброблено; <a href="https://freesound.org/s/831721/" rel="noopener">pnwheeler</a>, CC0. Музика трейлера: мотив «Щедрика» Миколи Леонтовича в новому аранжуванні.</p>
+  <p>Гра не пов'язана з BMW AG, ОККО та іншими власниками торгових марок. Персонажі вигадані. На справжній дорозі їдь спокійно.</p>
+</footer>
+
+<dialog id="rem" aria-labelledby="remT">
+  <form method="dialog"><h3 id="remT">Нагадати про реліз</h3><p>31 грудня о 18:00. Подія з'явиться у твоєму календарі з нагадуванням за 15 хвилин.</p>
+  <a class="btn hot" id="ics" download="caliber-airlines.ics">Календар телефона або комп'ютера</a><a class="btn alt" id="gcal" target="_blank" rel="noopener">Google Календар</a><button class="cl">Закрити</button></form>
+</dialog>
+<style>
+dialog{margin:auto;border:0;border-radius:24px;padding:0;background:#fff;color:var(--ink);width:min(480px,calc(100vw - 32px));box-shadow:0 60px 140px #000c}
+dialog::backdrop{background:#070a15c4;backdrop-filter:blur(6px)}
+dialog form{padding:clamp(24px,4vw,38px);display:grid;gap:14px}dialog p{color:#38415e;margin-bottom:8px}
+dialog .btn{white-space:normal;text-align:center;padding-block:12px;line-height:1.25}dialog .alt{box-shadow:inset 0 0 0 2px #0d1226}dialog .cl{min-height:44px;font-weight:600;color:#46506e}
+</style>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, save = navigator.connection && navigator.connection.saveData, small = innerWidth < 761, still = calm || save;
+  if (!('IntersectionObserver' in window)) document.documentElement.classList.add('calm');
+  // ── відлік на номерах
+  const T = Date.parse(RELEASE), pl = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
+  const U = [['день', 'дні', 'днів'], ['година', 'години', 'годин'], ['хвилина', 'хвилини', 'хвилин'], ['секунда', 'секунди', 'секунд']], P = $$('[data-plates]').map(e => { e.innerHTML = U.map(() => '<div class="plate"><b><i>UA</i><span>00</span></b><small></small></div>').join(''); return $$('.plate', e); });
+  let live = false; const tick = () => { const s = Math.max(0, Math.ceil((T - Date.now()) / 1000)); if (!s) { if (!live) { live = true; $$('[data-plates]').forEach(e => e.hidden = true), $$('[data-plates]').forEach(e => e.style.display = 'none'); $$('[data-when]').forEach(e => e.textContent = 'Місто вже чекає.'); $$('[data-remind]').forEach(b => { const a = document.createElement('a'); a.className = 'btn hot'; a.href = PLAY_URL; a.textContent = 'Грати'; b.replaceWith(a); }); } return; }
+    const v = [s / 86400 | 0, (s / 3600 | 0) % 24, (s / 60 | 0) % 60, s % 60]; P.forEach(p => p.forEach((e, i) => { const t = String(v[i]).padStart(2, '0'), n = $('span', e); if (n.textContent !== t) { n.textContent = t; $('small', e).textContent = pl(v[i], ...U[i]); if (!calm) { e.classList.remove('tick'); void e.offsetWidth; e.classList.add('tick'); } } })); setTimeout(tick, 1000 - Date.now() % 1000 + 8); };
+  P.forEach(p => p.forEach((e, i) => $('small', e).textContent = U[i][2])); tick();
+  // ── нагадування: файл календаря або Google
+  const z = d => new Date(d).toISOString().replace(/[-:]|\.\d+/g, ''), E = T + 36e5, page = location.href.split('#')[0], rem = $('#rem');
+  $('#ics').href = URL.createObjectURL(new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Caliber Airlines//UA', 'BEGIN:VEVENT', 'UID:caliber-airlines-release', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(T), 'DTEND:' + z(E), 'SUMMARY:Реліз Caliber Airlines', 'DESCRIPTION:' + page, 'URL:' + page, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Реліз Caliber Airlines', 'TRIGGER:-PT15M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar;charset=utf-8' }));
+  $('#gcal').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Реліз Caliber Airlines') + '&dates=' + z(T) + '/' + z(E) + '&details=' + encodeURIComponent(page);
+  $$('[data-remind]').forEach(b => b.addEventListener('click', () => rem.showModal())); rem.addEventListener('click', e => { if (e.target === rem) rem.close(); });
+  // ── верхня смуга й поява
+  const top = $('#top'), onS = () => top.classList.toggle('on', scrollY > 60); addEventListener('scroll', onS, { passive: true }); onS();
+  if (!calm && 'IntersectionObserver' in window) { const io = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }); $$('.rv').forEach(e => io.observe(e)); } else $$('.rv').forEach(e => e.classList.add('in'));
+  // ── відео грають лише тоді, коли їх видно
+  const seen = 'IntersectionObserver' in window && new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: on }) => { if (on) { if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } v.play().catch(() => { }); } else v.pause(); }), { rootMargin: '120px' }); const watch = v => { if (!still && seen) seen.observe(v); };
+  const hv = $('#heroV'); hv.style.opacity = 0; hv.style.transition = 'opacity .8s'; hv.addEventListener('playing', () => hv.style.opacity = 1, { once: true }); hv.dataset.src = small ? 'media/hero-m.mp4' : 'media/hero.mp4'; watch(hv);
+  $$('[data-loop]').forEach(b => { if (still) return; const v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'none'; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.style.opacity = 0; v.addEventListener('playing', () => v.style.opacity = 1, { once: true }); v.dataset.src = 'media/' + b.dataset.loop + '.mp4'; $('img', b).after(v); watch(v); });
+  $$('[data-bg]').forEach(v => { v.dataset.src = 'media/' + v.dataset.bg + '.mp4'; watch(v); });
+  // ── трейлер
+  const sc = $('#screen'), tv = $('#trV'), start = () => { if (!tv.src) tv.src = small ? 'media/trailer-s.mp4' : 'media/trailer.mp4'; sc.classList.add('play'); tv.controls = true; tv.play().catch(() => { }); }; $('button', sc).addEventListener('click', start);
+  $('[data-trailer]').addEventListener('click', e => { e.preventDefault(); sc.classList.add('in'); sc.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); start(); tv.focus({ preventScroll: true }); });
+  tv.addEventListener('ended', () => { sc.classList.remove('play'); tv.controls = false; tv.load(); });
+  // ── режими заносу
+  const rl = $('#reel'), rv = $('video', rl), ri = $('img', rl); rv.dataset.src = 'media/rat2.mp4'; watch(rv);
+  $('#modes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#modes button').forEach(q => q.setAttribute('aria-pressed', q === b)); ri.src = 'media/' + b.dataset.v + '.jpg'; if (!still) { rv.style.opacity = 0; rv.src = 'media/' + b.dataset.v + '.mp4'; delete rv.dataset.src; rv.onplaying = () => rv.style.opacity = 1; rv.play().catch(() => { }); } });
+  // ── мапа й пошук вулиці
+  const cv = $('#map'), mw = $('#mapw'); let M = null, view = { x: 0, z: 0, s: .1 }, goal = null, pick = -1, mv = 0, W = 0, H = 0;
+  const norm = s => s.toLowerCase().replace(/[’'`ʼ]/g, '').replace(/\s+/g, ' ').trim(), bare = s => norm(s).replace(/(^| )(вулиця|провулок|площа|проспект|бульвар|набережна|узвіз|тупик|дорога|шосе|майдан)( |$)/g, ' ').trim();
+  const draw = () => { if (!M) return; const c = cv.getContext('2d'), k = devicePixelRatio > 1.5 ? 2 : 1; W = mw.clientWidth; H = mw.clientHeight; if (cv.width !== W * k) { cv.width = W * k; cv.height = H * k; } c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = '#0b1020'; c.fillRect(0, 0, W, H); const s = view.s, X = x => (x - view.x) * s + W / 2, Z = z => (z - view.z) * s + H / 2; c.fillStyle = '#1b3a63'; for (const w of M.water) { c.beginPath(); for (let i = 0; i < w.length; i += 2) c.lineTo(X(w[i]), Z(w[i + 1])); c.fill(); }
+    c.lineCap = c.lineJoin = 'round'; for (const cls of [5, 4, 3, 2, 1, 0]) { c.beginPath(); for (const r of M.map) if (r[0] === cls && r[1] !== pick) { const p = r[2]; c.moveTo(X(p[0]), Z(p[1])); for (let i = 2; i < p.length; i += 2) c.lineTo(X(p[i]), Z(p[i + 1])); } c.strokeStyle = cls < 2 ? '#ffb25e' : cls < 4 ? '#7d8bb8' : '#3b476f'; c.lineWidth = Math.max(cls < 2 ? 1.8 : cls < 4 ? 1 : .7, (cls < 2 ? 13 : cls < 4 ? 8 : 5) * s); c.globalAlpha = cls < 2 ? .85 : .75; c.stroke(); } c.globalAlpha = 1;
+    if (pick >= 0) for (const [w, col] of [[26, '#ff4d1c55'], [13, '#ff4d1c'], [4, '#fff']]) { c.beginPath(); for (const r of M.map) if (r[1] === pick) { const p = r[2]; c.moveTo(X(p[0]), Z(p[1])); for (let i = 2; i < p.length; i += 2) c.lineTo(X(p[i]), Z(p[i + 1])); } c.strokeStyle = col; c.lineWidth = Math.max(w * s, w * .42); c.stroke(); }
+    c.font = '600 14px Onest,sans-serif'; c.textAlign = 'center'; const used = []; for (const [n, x, z] of M.show) { const a = X(x), b = Z(z), w = c.measureText(n).width / 2 + 8; if (a < w || a > W - w || b < 26 || b > H - 10 || used.some(q => Math.abs(q[0] - a) < q[2] + w && Math.abs(q[1] - b) < 34)) continue; used.push([a, b, w]); c.fillStyle = '#fff'; c.beginPath(); c.arc(a, b, 4, 0, 7); c.fill(); c.strokeStyle = '#0b1020'; c.lineWidth = 5; c.strokeText(n, a, b - 11); c.fillText(n, a, b - 11); } };
+  const fly = () => { if (!goal) { mv = 0; return; } const q = calm ? 1 : .11; view.x += (goal.x - view.x) * q; view.z += (goal.z - view.z) * q; view.s *= (goal.s / view.s) ** q; draw(); if (Math.abs(goal.s / view.s - 1) < .004 && Math.hypot(goal.x - view.x, goal.z - view.z) * view.s < .6) { goal = null; mv = 0; return; } mv = requestAnimationFrame(fly); }, go = g => { goal = g; if (!mv) mv = requestAnimationFrame(fly); };
+  const load = async () => { try { const d = await (await fetch('media/map.json')).json(); for (const r of d.map) { const p = r[2]; for (let i = 2; i < p.length; i++) p[i] += p[i - 2]; } d.show = d.places.filter(p => /^(Ратуша|Пасаж|Готель «Надія»|Залізничний вокзал|Драмтеатр|Центральний ринок|Фортечна)/.test(p[0])).map(p => [p[0].replace('Фортечна галерея ', '').replace('Залізничний вокзал', 'Вокзал').replace(' ім. І. Франка', ''), p[1], p[2]]); d.show.push(['Міське озеро', -1478, 985], ['ОККО', 1344, 762]); M = d; W = mw.clientWidth; view = { x: 60, z: 260, s: W / 3300 }; draw(); } catch { $('#res').textContent = 'Мапа не завантажилась. Онови сторінку.'; } };
+  if ('IntersectionObserver' in window) { const o = new IntersectionObserver(l => { if (l[0].isIntersecting) { o.disconnect(); load(); } }, { rootMargin: '600px' }); o.observe(mw); } else load();
+  addEventListener('resize', () => { if (M) draw(); });
+  const q = $('#q'), sug = $('#sug'), res = $('#res'); let L = [], cur = -1; const hide = () => { sug.classList.remove('on'); q.setAttribute('aria-expanded', 'false'); cur = -1; };
+  const list = () => { if (!M) return []; const t = bare(q.value) || norm(q.value); if (t.length < 2) return []; return M.names.map((n, i) => [i, n, bare(n).split(' ').some(w => w.startsWith(t)) || bare(n).startsWith(t) ? 0 : bare(n).includes(t) ? 1 : 9]).filter(r => r[2] < 9).sort((a, b) => a[2] - b[2] || a[1].length - b[1].length).slice(0, 6); };
+  const paint = () => { sug.innerHTML = ''; L.forEach(([, n], i) => { const li = document.createElement('li'); li.textContent = n; li.id = 'o' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === cur); li.addEventListener('pointerdown', e => { e.preventDefault(); show(L[i]); }); sug.append(li); }); sug.classList.toggle('on', !!L.length); q.setAttribute('aria-expanded', !!L.length); cur >= 0 ? q.setAttribute('aria-activedescendant', 'o' + cur) : q.removeAttribute('aria-activedescendant'); };
+  const show = r => { hide(); q.value = r[1]; pick = r[0]; let a = 1e9, b = -1e9, c = 1e9, d = -1e9, len = 0; for (const m of M.map) if (m[1] === pick) { const p = m[2]; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); c = Math.min(c, p[i + 1]); d = Math.max(d, p[i + 1]); if (i) len += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); } } if (a > b) { res.textContent = 'Назва є, але на мапі її лінії немає.'; return; } go({ x: (a + b) / 2, z: (c + d) / 2, s: Math.min(W / Math.max(420, (b - a) * 1.5), H / Math.max(420, (d - c) * 1.5)) }); res.innerHTML = '<b></b> є в грі. ' + (len > 950 ? (len / 1000).toFixed(1).replace('.', ',') + ' км' : Math.round(len / 10) * 10 + ' м') + ' на твої заноси.'; $('b', res).textContent = r[1]; };
+  q.addEventListener('input', () => { L = list(); cur = -1; paint(); res.textContent = q.value.trim().length > 2 && !L.length && M ? 'Такої не бачу. Спробуй без слова «вулиця» або нову назву.' : ''; }); q.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!L.length) return; e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length; paint(); } else if (e.key === 'Escape') hide(); }); q.addEventListener('blur', () => setTimeout(hide, 120));
+  $('#find').addEventListener('submit', e => { e.preventDefault(); L = list(); const r = L[Math.max(0, cur)]; if (r) show(r); else { res.textContent = 'Такої не бачу. Спробуй без слова «вулиця» або нову назву.'; q.focus(); } });
+  { let g = null; mw.addEventListener('pointerdown', e => { if (!M || e.pointerType === 'touch') return; g = [e.clientX, e.clientY, view.x, view.z]; mw.setPointerCapture(e.pointerId); goal = null; }); mw.addEventListener('pointermove', e => { if (!g) return; view.x = g[2] - (e.clientX - g[0]) / view.s; view.z = g[3] - (e.clientY - g[1]) / view.s; draw(); }); for (const k of ['pointerup', 'pointercancel']) mw.addEventListener(k, () => g = null); }
+  // ── стрічка місць
+  const mk = $('#marks'); $$('[data-mv]').forEach(b => b.addEventListener('click', () => mk.scrollBy({ left: b.dataset.mv * ($('figure', mk).offsetWidth + 24), behavior: calm ? 'auto' : 'smooth' })));
+  // ── поворот машини
+  const N = 24, LOOKS = [['stock', 'M3, сток', '#464b53', 'Така вона дістається тобі на старті: Mineral Grey, заводські диски, жодної наліпки.'], ['orange', 'Помаранчева', '#d8420f', 'Sakhir Orange, спойлер і спліттер. Перше, на що вистачає грошей із таксі.'], ['blue', 'Синя з обвісом', '#0a63b8', 'Yas Marina Blue, пороги, дифузор і крило.'], ['mavka', 'Вініл «Мавка»', '#cfd8b0', 'Намальована героїня, квіти й велике крило. Кожен шар можна посунути, повернути й перефарбувати.'], ['zoryana', 'Вініл «Зоряна»', '#5b46b8', 'Фіолетовий, жовтий і трохи космосу.'], ['zhyg', 'Жигулі', '#e4dfcf', 'Легка, задній привід, реве на всю Гаркушу.'], ['kop', 'Копійка', '#b7322a', 'Та сама, з якої все почалось: круглоока й охоча боком.'], ['dev', 'Дев\'ятка', '#3a4c7a', 'Мрія двору, перероблена на задній привід.'], ['marsh', 'Автобус № 55', '#f0b41e', 'Міський автобус. Так, він теж їде боком.']];
+  const sp = $('#spin'), sx = $('canvas', sp).getContext('2d'), cache = {}; let look = 'stock', ang = 3, want = 0; const pic = (l, i) => { const k = l + i; if (cache[k]) return cache[k]; const im = new Image(); im.decoding = 'async'; im.src = 'media/spin/' + l + '/' + String(i).padStart(2, '0') + '.webp'; im.onload = () => { if (l === look && i === idx()) paintS(); }; return cache[k] = im; }, idx = () => ((Math.round(ang) % N) + N) % N;
+  const paintS = () => { const i = idx(), im = pic(look, i); sp.setAttribute('aria-valuenow', i); sp.setAttribute('aria-valuetext', Math.round(i / N * 360) + ' градусів'); if (im.complete && im.naturalWidth) sx.drawImage(im, 0, 0, 1280, 720); }, warm = l => { for (let i = 0; i < N; i++) pic(l, i); }, setL = l => { look = l; const d = LOOKS.find(q => q[0] === l); $('#about').textContent = d[3]; $$('#looks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); paintS(); warm(l); };
+  LOOKS.forEach(([l, n, c]) => { const b = document.createElement('button'); b.dataset.l = l; b.style.setProperty('--c', c); b.innerHTML = '<i></i>'; b.append(n); b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => setL(l)); $('#looks').append(b); });
+  { let g = null, vel = 0, raf = 0; const roll = () => { ang += vel; vel *= .93; paintS(); raf = Math.abs(vel) > .02 ? requestAnimationFrame(roll) : 0; }; sp.addEventListener('pointerdown', e => { g = [e.clientX, ang, e.clientX]; vel = 0; cancelAnimationFrame(raf); sp.setPointerCapture(e.pointerId); sp.classList.add('used'); }); sp.addEventListener('pointermove', e => { if (!g) return; const k = N / (sp.clientWidth * .8); ang = g[1] - (e.clientX - g[0]) * k; vel = -(e.clientX - g[2]) * k; g[2] = e.clientX; paintS(); }); for (const t of ['pointerup', 'pointercancel']) sp.addEventListener(t, () => { if (!g) return; g = null; if (!calm) roll(); }); sp.addEventListener('keydown', e => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); vel = 0; ang = Math.round(ang) + s; sp.classList.add('used'); paintS(); } });
+    if ('IntersectionObserver' in window) { const o = new IntersectionObserver(l => { if (l[0].isIntersecting) { o.disconnect(); setL('stock'); if (!calm) setTimeout(() => { if (!sp.classList.contains('used')) { vel = .34; roll(); } }, 1100); } }, { rootMargin: '200px' }); o.observe(sp); } else setL('stock'); }
+  // ── голоси
+  const CAST = [['zenyk', 'Пан Зеник', 'таксист, знає кожну яму на ім\'я', 'На Незалежності яма біля світлофора. Її звати Галя. Об\'їдь, вона чутлива.'], ['stefa', 'Пані Стефа', 'ринок, бринза, жодної накладної', 'То ви каву возите? А бринзу візьмете? Свіжа, з полонини. Накладної нема, бо вівця не підписала.'], ['dyzel', 'Дизель', 'студент-нафтовик', 'Бро, я порахував твій останній занос за формулою. Формула закінчилась раніше, ніж занос.'], ['olya', 'Оля', 'барбершоп і швидка Дев\'ятка', 'У мене щойно клієнт просив зачіску «як після заносу». Довелось імпровізувати.'], ['hnatiuk', 'Сержант Гнатюк', 'патрульний, поважає гарний кут', 'Добрий вечір. Знаєте, чому я вас зупинив? Бо нарешті наздогнав.']];
+  const au = new Audio(); au.preload = 'none'; let on = null; const stop = () => { on && on.setAttribute('aria-pressed', 'false'); on = null; }; au.addEventListener('ended', stop); au.addEventListener('error', stop);
+  CAST.forEach(([k, n, r, t]) => { const li = document.createElement('li'), b = document.createElement('button'); b.setAttribute('aria-pressed', 'false'); b.innerHTML = '<strong></strong><q></q><span class="wave"><svg class="pl" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="st" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></span>'; const s = $('strong', b), em = document.createElement('em'); s.textContent = n; em.textContent = r; s.append(em); $('q', b).textContent = t; b.addEventListener('click', () => { if (on === b) { au.pause(); stop(); return; } stop(); on = b; b.setAttribute('aria-pressed', 'true'); au.src = 'media/v/' + k + '.m4a'; au.play().catch(e => { if (on === b && e.name !== 'AbortError') stop(); }); }); li.append(b); $('#cast').append(li); });
+})();
+</script>
+</body>
+</html>

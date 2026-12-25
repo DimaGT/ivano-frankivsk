@@ -12,13 +12,16 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="%SITE%og.jpg">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Caliber Airlines"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>#load{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 44%,#18244a,#0b1020 72%);color:#f2f4fa;font-family:"Avenir Next","Segoe UI",Roboto,sans-serif;cursor:crosshair;touch-action:none;transition:opacity .7s,transform .7s}#load canvas{position:absolute;inset:0;width:100%;height:100%}#load.done{opacity:0;transform:scale(1.06);pointer-events:none}#load .ld{position:absolute;left:0;right:0;bottom:0;padding:90px max(28px,env(safe-area-inset-left)) max(30px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(9,13,28,.94) 52%);pointer-events:none}#load img{position:absolute;left:max(28px,env(safe-area-inset-left));top:max(28px,env(safe-area-inset-top));width:min(340px,62vw);height:auto;pointer-events:none}.ldm{position:absolute;right:28px;top:36px;margin:0;font-size:15px;font-weight:600;color:#ffb06a;text-align:right}.ldt{min-height:2.7em;margin:0 0 14px;max-width:34em;font-size:clamp(17px,2.1vw,23px);line-height:1.35;font-weight:600}.ldt.in{animation:ldt .5s both}@keyframes ldt{from{opacity:0;transform:translateY(8px)}}.ldb{height:6px;border-radius:3px;background:rgba(170,190,230,.2);overflow:hidden}.ldb i{display:block;height:100%;background:#ffb06a;transform-origin:0 0;transform:scaleX(.02)}.ldl{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:14px;color:#aab3c9;font-variant-numeric:tabular-nums}#load.bad .lds{color:#ff8a80;font-size:16px}@media (max-width:640px){.ldm{top:auto;right:auto;left:24px;bottom:calc(max(30px,env(safe-area-inset-bottom)) + 128px);text-align:left}#load .ld{padding:120px 24px max(30px,env(safe-area-inset-bottom))}#load img{left:24px}}@media (max-height:480px){#load img{width:220px;top:18px}.ldm{top:22px}.ldt{min-height:0;margin-bottom:10px}#load .ld{padding-bottom:16px}}</style>
 <link rel="stylesheet" href="/src/ui/style.css">
 </head>
 <body class="menu">
+<div id="load" role="status" aria-label="Завантаження гри"><canvas aria-hidden="true"></canvas><img src="/brand/logo-ember.png" alt="Caliber Airlines" width="1200" height="167"><p class="ldm">Поки вантажиться — поганяй: палець, мишка чи стрілки</p><div class="ld"><p class="ldt">Прогріваємо двигун…</p><div class="ldb"><i></i></div><div class="ldl"><span class="lds">Завантаження міста</span><span class="ldp">0%</span></div></div></div>
 <canvas id="view"></canvas>
 <div id="hud">
   <div id="place"><span id="street"></span><small id="rec"></small></div>
-  <div id="total"><span>Рахунок <b>0</b></span><div id="money">0 <i>₴</i></div></div>
+  <div id="total"><button id="lvl" aria-label="Мій рівень"></button><div id="money">0 <i>₴</i></div><span class="sc">Рахунок <b>0</b></span></div>
+  <nav id="dock" aria-label="Швидкі кнопки"></nav>
   <div id="top">
     <div id="nav"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 54 32 42 8 54z"/></svg><div><b id="navD"></b><span id="navT"></span></div></div>
     <div id="race"><div class="rh"><b id="raceV">0</b><span id="raceN"></span><b id="raceT">0:00</b></div><div id="bar"><i></i><b></b><b></b><b></b></div></div>
@@ -27,52 +30,72 @@
     <div id="feed" aria-live="polite"></div>
   </div>
   <canvas id="mini" title="Карта (M)"></canvas>
-  <div id="dash"><div id="ang"><i></i></div><div><div id="speed"><b>0</b><span>км/год</span></div><div id="rpm"><i></i></div></div><div id="gear">N</div></div>
+  <div id="dash"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="86" pathLength="360"/><circle class="red" cx="100" cy="100" r="86" pathLength="360"/><circle id="rpm" cx="100" cy="100" r="86" pathLength="360"/><path class="tick" d=""/></svg><div id="speed"><b>0</b><span>км/год</span></div><div id="gear">N</div><div id="ang"><i></i><em></em></div></div>
   <div id="say" aria-live="polite"></div>
   <div id="radio"></div>
-  <button id="menuBtn" aria-label="Меню">Меню</button>
+  <div id="ringer" role="alert"></div>
   <div id="card"></div>
+  <div id="phone" role="dialog" aria-label="Телефон"><div class="dev"><div class="scr"></div></div></div>
+  <div id="lvlup" aria-live="polite"></div>
+  <div id="eyes" aria-hidden="true"></div>
 </div>
 <div id="bigmap"><canvas></canvas><div id="mapFind"></div><div id="mapPick"></div><div id="mapZoom"><button id="mapIn" aria-label="Наблизити">+</button><button id="mapOut" aria-label="Віддалити">−</button></div><p id="mapHint"></p><button id="mapClose">Закрити</button></div>
 <div id="splash">
   <div class="card">
-    <h1><img src="/brand/logo-ember.png" alt="Caliber Airlines" width="1200" height="167"></h1>
-    <p class="sub">Івано-Франківськ, зима</p>
-    <button id="go" disabled><i></i><span>Завантаження міста…</span></button>
-    <nav id="tabs" role="tablist"><button data-t="drive" class="on">Їхати</button><button data-t="city">Місто</button><button data-t="car">Авто</button><button data-t="set">Налаштування</button></nav>
-    <section data-p="drive">
-      <div id="find"></div>
-      <div class="row"><label>Старт</label><div id="spots" class="seg"></div></div>
-      <div class="row"><label>Робота</label><div id="jobs" class="seg"></div></div>
-      <div class="row"><label>Заїзди</label><div id="races" class="seg"></div></div>
-      <div class="row"><label>Дрифт</label><div><div id="hand" class="seg"></div><small id="handHint"></small></div></div>
-      <div class="row"><label>Компанія</label><div id="party" class="seg"></div></div>
-      <div class="row"><label>Пасажир</label><div id="guest" class="seg"></div></div>
-      <p id="progress"></p>
-    </section>
-    <section data-p="city" hidden><div id="areas"></div><div id="mags"></div><div id="album"></div></section>
-    <section data-p="car" hidden>
-      <p class="purse">На рахунку <b id="purse">0 ₴</b></p>
-      <div class="row"><label>Колір</label><div id="paints"></div></div>
-      <div class="row"><label>Салон</label><div id="trim" class="seg"></div></div>
-      <div id="shop"></div>
-    </section>
-    <section data-p="set" hidden>
-      <div class="row"><label>Час</label><div id="tod" class="seg"></div></div>
-      <div class="row"><label>Пора року</label><div id="season" class="seg"></div></div>
-      <div class="row"><label>Погода</label><div id="sky" class="seg"></div></div>
-      <div class="row"><label>Трафік</label><div id="traf" class="seg"></div></div>
-      <div class="row"><label>Поліція</label><div id="police" class="seg"></div></div>
-      <div class="row"><label>Магнітола</label><div id="radioSet"></div></div>
-      <div class="row"><label>Графіка</label><div id="gfx" class="seg"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
-      <div id="opts"></div>
-      <div class="code"><button id="install" class="act" hidden>Встановити на телефон</button><small id="offline"></small></div>
-      <dl id="keys"></dl>
-    </section>
+    <header id="brand"><h1><img src="/brand/logo-ember.png" alt="Caliber Airlines" width="1200" height="167"></h1><p class="sub">Івано-Франківськ, зима</p></header>
+    <div id="rail">
+      <nav id="tabs" role="tablist" aria-label="Розділи меню"></nav>
+      <button id="go" disabled><i></i><span>Завантаження міста…</span></button>
+    </div>
+    <div id="panel">
+      <header id="ph"><button id="pback" aria-label="Назад"></button><h2 id="pt"></h2><button id="lvlM" aria-label="Профіль"></button><b id="purse" title="На рахунку">0 ₴</b></header>
+      <div id="body">
+        <section data-p="drive">
+          <div class="root"><div id="find"></div><div class="tiles"></div><p id="progress"></p></div>
+          <div class="pg" data-g="start" data-i="flag" data-n="Звідки стартувати"><div id="spots" class="seg big"></div></div>
+          <div class="pg" data-g="jobs" data-i="job" data-n="Робота й сюжет"><div id="jobs" class="list"></div></div>
+          <div class="pg" data-g="races" data-i="cup" data-n="Заїзди"><div id="races" class="list"></div></div>
+          <div class="pg" data-g="hand" data-i="wheel" data-n="Як тримає дрифт"><div id="hand" class="seg big"></div><small id="handHint" class="note"></small></div>
+          <div class="pg" data-g="party" data-i="party" data-n="Їхати з друзями"><div id="party" class="seg"></div></div>
+          <div class="pg" data-g="guest" data-i="seat" data-n="Пасажир"><div id="guest" class="seg big"></div></div>
+        </section>
+        <section data-p="city" hidden>
+          <div class="root"><div class="tiles"></div></div>
+          <div class="pg" data-g="areas" data-i="city" data-n="Вулиці й райони"><div id="areas"></div></div>
+          <div class="pg" data-g="mags" data-i="magnet" data-n="Магніти районів"><div id="mags"></div></div>
+          <div class="pg" data-g="album" data-i="photo" data-n="Фотоальбом"><div id="album"></div></div>
+        </section>
+        <section data-p="car" hidden>
+          <div class="root"><div class="tiles"></div></div>
+          <div class="pg" data-g="color" data-i="paint" data-n="Заводський колір"><div id="paints"></div></div>
+          <div class="pg" data-g="trim" data-i="seat" data-n="Оббивка салону"><div id="trim" class="seg big"></div></div>
+          <div id="shop"></div>
+        </section>
+        <section data-p="me" hidden><div class="root"><div id="me"></div><div class="tiles"></div></div></section>
+        <section data-p="set" hidden>
+          <div class="root"><div class="tiles"></div></div>
+          <div class="pg" data-g="world" data-i="sun" data-n="Час і погода">
+            <div class="row"><label>Час</label><div id="tod" class="seg"></div></div>
+            <div class="row"><label>Пора року</label><div id="season" class="seg"></div></div>
+            <div class="row"><label>Погода</label><div id="sky" class="seg"></div></div>
+          </div>
+          <div class="pg" data-g="road" data-i="road" data-n="Вулиці">
+            <div class="row"><label>Трафік</label><div id="traf" class="seg"></div></div>
+            <div class="row"><label>Поліція</label><div id="police" class="seg"></div></div>
+          </div>
+          <div class="pg" data-g="sound" data-i="sound" data-n="Гучність"></div>
+          <div class="pg" data-g="radio" data-i="music" data-n="Магнітола й вікна"><div id="radioSet"></div></div>
+          <div class="pg" data-g="gfx" data-i="gfx" data-n="Графіка"><div class="row"><label>Якість</label><div id="gfx" class="seg"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div></div>
+          <div class="pg" data-g="app" data-i="phone" data-n="Гра без інтернету"><div class="code"><button id="install" class="act" hidden>Встановити на телефон</button><small id="offline"></small></div></div>
+        </section>
+        <section data-p="keys" hidden><div class="root"><button id="showLay" class="wide"></button><div class="tiles"></div></div></section>
+      </div>
+    </div>
   </div>
 </div>
+<div id="layout" role="dialog" aria-modal="true" aria-label="Розкладка керування"></div>
 <footer id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, рельєф: <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM" target="_blank" rel="noopener">Copernicus DEM</a>, модель M3: <a href="https://sketchfab.com/3d-models/2015-bmw-m3-f80-547ab5f3b534473fbef71404bae708c5" target="_blank" rel="noopener">Ddiaz Design</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. <button id="who">Автори моделей і звуків</button></footer>
 <dialog id="authors"></dialog>
-<script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/boot.ts"></script>
 </body>
 </html>
